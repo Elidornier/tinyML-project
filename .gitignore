@@ -3,8 +3,11 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 .ipynb_checkpoints/
-# run outputs (large; share through Drive / ORCD instead)
-logs/
+# run outputs: only episode logs are tracked (small JSONL, shared via git)
+logs/**
+!logs/**/
+!logs/**/episodes.shard*.jsonl
+!logs/demo_stage_timelines.json
 results/
 # model weights and datasets
 models/

@@ -38,7 +38,7 @@ Jobs pick up where they stopped. If one is preempted or hits the time limit, sub
 finished episodes are skipped. Report:
 
 ```bash
-python -m stagecompact.analysis.report logs/*_xhigh/episodes.shard*.jsonl --out results/
+python -m stagecompact.analysis.report logs/*_xhigh_init*/episodes.shard*.jsonl --out results/
 ```
 
 The gres names (`gpu:h200:1`) and partition names differ between clusters, so take them from `sinfo`.

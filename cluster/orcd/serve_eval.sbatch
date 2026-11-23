@@ -26,7 +26,7 @@ WORKERS=${WORKERS:-4}
 MAX_LEN=${MAX_LEN:-262144}
 MAX_NEW=${MAX_NEW:-32768}
 SHADOW=${SHADOW:-}                                # set SHADOW=1 to also record shadow-mode judgements
-RUN_NAME=${RUN_NAME:-${CONDITION}_${EFFORT}}
+RUN_NAME=${RUN_NAME:-${CONDITION}_${EFFORT}_init${INITS}}
 SYSTEM_PROMPT=${SYSTEM_PROMPT:-$REPO/prompts/pear_libero_system.txt}
 PORT=${PORT:-$((8000 + RANDOM % 1000))}
 OUT_DIR=$REPO/logs/$RUN_NAME
