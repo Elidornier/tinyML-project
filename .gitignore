@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.ipynb_checkpoints/
+# run outputs (large; share through Drive / ORCD instead)
+logs/
+results/
+# model weights and datasets
+models/
+hf/
+*.hdf5
+*.safetensors

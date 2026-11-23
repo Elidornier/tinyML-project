@@ -1,0 +1,128 @@
+"""Tables and plots for the paper from JSONL logs.
+
+    python -m stagecompact.analysis.report logs/full_history.jsonl logs/drop_reasoning.jsonl \
+        logs/stage_compaction.jsonl --out results/
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from collections import Counter, defaultdict
+from pathlib import Path
+from statistics import mean, median
+
+from ..schema import OUTCOMES, EpisodeRecord, read_episodes
+from ..shadow import JudgeStats, plan_agreement
+from .diagnose import diagnose_all, summarize
+from .stats import mcnemar, wilson
+
+
+def load(paths) -> dict[str, dict[str, EpisodeRecord]]:
+    by_cond: dict[str, dict[str, EpisodeRecord]] = defaultdict(dict)
+    for ep in read_episodes(paths):
+        by_cond[ep.condition][ep.episode_id] = ep
+    return by_cond
+
+
+def main_table(by_cond) -> str:
+    rows = ["| Condition | n | Success (95% CI) | " + " | ".join(OUTCOMES[1:4]) +
+            " | Peak ctx (med) | Gen tok/ep (mean) | Reprocessed tok/ep | Compactions | Fallbacks | Wall s/ep |",
+            "|" + "---|" * 13]
+    for c, eps in by_cond.items():
+        E = list(eps.values())
+        n = len(E)
+        k = sum(e.success for e in E)
+        p, lo, hi = wilson(k, n)
+        oc = Counter(e.outcome for e in E)
+        rows.append(f"| {c} | {n} | {p:.1%} [{lo:.1%}, {hi:.1%}] | " +
+                    " | ".join(str(oc.get(o, 0)) for o in OUTCOMES[1:4]) +
+                    f" | {median(e.peak_context for e in E):,.0f} | {mean(e.total_generated for e in E):,.0f}"
+                    f" | {mean(e.total_reprocessed for e in E):,.0f} | {sum(e.n_compactions for e in E)}"
+                    f" | {sum(e.n_fallbacks for e in E)} | {mean(e.wall_s for e in E):.0f} |")
+    return "\n".join(rows)
+
+
+def paired_table(by_cond, base="full_history") -> str:
+    if base not in by_cond:
+        return f"(no {base} logs)"
+    out = []
+    B = by_cond[base]
+    for c, eps in by_cond.items():
+        if c == base:
+            continue
+        ids = sorted(set(B) & set(eps))
+        a = [B[i].success for i in ids]
+        b = [eps[i].success for i in ids]
+        pr = mcnemar(a, b)
+        rescued = [i for i in ids if not B[i].success and eps[i].success]
+        rescued_cl = [i for i in rescued if B[i].outcome == "context_limit"]
+        lost = [i for i in ids if B[i].success and not eps[i].success]
+        out.append(f"**{c} vs {base}**: {pr}\n"
+                   f"- rescued ({len(rescued)}, of which context-limit in {base}: {len(rescued_cl)}): {rescued}\n"
+                   f"- lost ({len(lost)}): {[(i, eps[i].outcome) for i in lost]}")
+    return "\n\n".join(out)
+
+
+def shadow_table(by_cond) -> str:
+    js = JudgeStats()
+    plans = []
+    for eps in by_cond.values():
+        for e in eps.values():
+            for r in e.rounds:
+                if r.shadow_truth is not None:
+                    js.add(r.shadow_done, r.shadow_truth)
+            if e.shadow_stages is not None:
+                plans.append(plan_agreement(e.shadow_stages, e.stages))
+    if not plans and js.tp + js.fp + js.tn + js.fn + js.invalid == 0:
+        return "(no shadow-mode data)"
+    s = (f"Stage-done judgements: precision={js.precision:.2f} recall={js.recall:.2f} "
+         f"(tp={js.tp} fp={js.fp} tn={js.tn} fn={js.fn} invalid={js.invalid})")
+    if plans:
+        s += (f"\nStage plans: same count {mean(p['same_count'] for p in plans):.0%}, "
+              f"mean coverage {mean(p['coverage'] for p in plans):.2f} over {len(plans)} episodes")
+    return s
+
+
+def plots(by_cond, out: Path):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(6, 3.5))
+    for c, eps in by_cond.items():
+        for i, e in enumerate(eps.values()):
+            ctx = [r.prompt_tokens + r.completion_tokens for r in e.rounds]
+            ax.plot(range(1, len(ctx) + 1), [x / 1000 for x in ctx], lw=0.8, alpha=0.5,
+                    label=c if i == 0 else None,
+                    color={"full_history": "C0", "drop_reasoning": "C1", "stage_compaction": "C2"}.get(c, "C3"))
+    ax.axhline(256, ls="--", c="k", lw=0.8)
+    ax.set_xlabel("round")
+    ax.set_ylabel("context (k tokens)")
+    ax.legend(frameon=False)
+    fig.tight_layout()
+    fig.savefig(out / "context_vs_round.png", dpi=200)
+    plt.close(fig)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("logs", nargs="+")
+    ap.add_argument("--out", default="results")
+    a = ap.parse_args(argv)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    by_cond = load(a.logs)
+    parts = ["## Main results", main_table(by_cond), "## Paired comparisons", paired_table(by_cond),
+             "## Shadow mode", shadow_table(by_cond)]
+    if "full_history" in by_cond:
+        d = diagnose_all(by_cond["full_history"].values())
+        parts += ["## Context-limit diagnosis (full history)", "```\n" + json.dumps(summarize(d), indent=1) + "\n```"]
+        (out / "diagnosis.jsonl").write_text("\n".join(json.dumps(x.__dict__) for x in d))
+    md = "\n\n".join(parts)
+    (out / "report.md").write_text(md)
+    plots(by_cond, out)
+    print(md)
+
+
+if __name__ == "__main__":
+    main()
