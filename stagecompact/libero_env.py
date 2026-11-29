@@ -4,9 +4,20 @@ a privileged scripted controller for the mock client, and demo replay.
 
 CPU-only: runs on a plain Colab runtime with MUJOCO_GL=egl (or osmesa).
 
-Things that must be checked against PEAR's own LIBERO harness before the real runs
-(marked CHECK below): state text format, image size/cameras, action frame, gripper sign,
-step budget.
+Matched to PEAR's own LIBERO harness (github.com/mit-han-lab/pear @ b941485,
+pear/envs/libero/{env,controller}.py and pear/envs/tool.py):
+  - frames: 512x512, cameras agentview then wrist, each rotated 180 degrees; because of that
+    rotation PEAR swaps "left"/"right" in the task instruction, and so do we
+  - state: MotionController.state -> tool point in the robot *base* frame, cm (1 decimal) and
+    fixed-axis roll/pitch/yaw in rad (2 decimals), gripper width in cm (1 decimal)
+  - action: target = current base-frame quantities + the action's changes (roll/pitch/yaw are
+    added as angles, not composed as a rotation); gripper goes fully open for a positive width
+    change, fully closed for a negative one, holds for 0
+  - executor: PEAR's MotionController itself (pear_controller.py, vendored verbatim), at most
+    100 native steps per action and 520 per episode
+  - reset: 10 no-op steps with the gripper open, as PEAR
+Not copied: PEAR seeds the scene with 7 (LiberoEnv.SEED); we pass our own episode seed. The
+initial state is set explicitly from LIBERO's init-state file either way.
 """
 
 from __future__ import annotations
@@ -15,6 +26,7 @@ import base64
 import io
 import json
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -22,7 +34,7 @@ from typing import Optional
 import numpy as np
 
 from .actions import EEDelta
-from .context_policy import Observation
+from .context_policy import PEAR_REMINDER, Observation
 from .loop import StepResult
 from .stages import MOTION_PHASES, Stage, predicate_key, stages_from_goal
 
@@ -107,21 +119,24 @@ def png_data_url(img: np.ndarray) -> str:
 # --------------------------------------------------------------------------- env
 
 
+# PEAR's camera names (the "[name]" label before each frame) -> LIBERO's observation keys, in PEAR's order
+CAMERAS = {"agentview": "agentview_image", "wrist": "robot0_eye_in_hand_image"}
+MIRRORED_SIDE = {"left": "right", "right": "left"}
+
+
+def mirror_sides(instruction: str) -> str:
+    """PEAR's LiberoEnv: the frames are rotated 180 degrees, so the side an instruction names is swapped."""
+    return re.sub(r"\b(left|right)\b", lambda m: MIRRORED_SIDE[m.group(1)], instruction)
+
+
 @dataclass
 class EnvConfig:
-    image_size: int = 256                    # CHECK against PEAR
-    cameras: tuple = ("agentview_image", "robot0_eye_in_hand_image")
-    image_tokens: int = 256                  # estimate per image for budgets; real count comes from the server
+    image_size: int = 512                    # PEAR's LiberoEnv.FRAME_SIZE
+    cameras: tuple = tuple(CAMERAS)          # PEAR's LiberoEnv.CAMERAS: ("agentview", "wrist")
+    image_tokens: int = 258                  # measured with PEAR's processor: 256 pads + 2 vision markers at 512x512
     include_images: bool = True              # False -> text-only (fast mock runs)
-    # pose executor (OSC_POSE delta controller: 1.0 action == 0.05 m / 0.5 rad)
-    pos_scale: float = 0.05
-    rot_scale: float = 0.5
-    gain: float = 1.0
-    pos_tol: float = 0.005
-    rot_tol: float = 0.05
-    max_steps_per_action: int = 60
-    gripper_steps: int = 10                  # extra steps to let the gripper finish
-    rot_frame: str = "world"                 # CHECK: are PEAR's roll/pitch/yaw deltas world- or EE-frame?
+    reminder: str = PEAR_REMINDER            # appended to the state text every turn, as PEAR
+    step_budget: int = 520                   # native steps per episode (PEAR, libero_10); keep equal to LoopConfig's
     # motion-phase thresholds (single-goal task)
     reach_dist: float = 0.06
     lift_height: float = 0.03
@@ -137,14 +152,15 @@ class LiberoLongEnv:
         self.cfg = cfg
         self.bench = benchmark.get_benchmark_dict()[SUITE]()
         task = self.bench.get_task(task_id)
-        self.task_id, self.task_name, self.instruction = task_id, task.name, task.language
+        self.task_id, self.task_name = task_id, task.name
+        self.instruction = mirror_sides(str(task.language))
         self.bddl = os.path.join(get_libero_path("bddl_files"), task.problem_folder, task.bddl_file)
         self.init_states = self.bench.get_task_init_states(task_id)
         self.env = OffScreenRenderEnv(bddl_file_name=self.bddl, camera_heights=cfg.image_size,
-                                      camera_widths=cfg.image_size)
+                                      camera_widths=cfg.image_size, hard_reset=False)
         self.goal = [tuple(str(x).lower() for x in g) for g in self.inner.parsed_problem["goal_state"]]
         self._stages = stages_from_goal(self.goal)
-        self._grip_cmd = -1.0
+        self._native_steps = 0
         self._obs = None
 
     # inner robosuite/BDDL domain (OffScreenRenderEnv -> ControlEnv.env)
@@ -220,21 +236,20 @@ class LiberoLongEnv:
 
     # ---------------- observations
     def state_dict(self) -> dict:
-        """CHECK: PEAR writes {"<part>": {"<quantity>": value}}; units cm / rad. Key names guessed."""
-        p = self.ee_pos() * 100.0
-        r, pi, y = mat2rpy(self.ee_mat())
-        return {"arm": {"x": round(p[0], 1), "y": round(p[1], 1), "z": round(p[2], 1),
-                        "roll": round(float(r), 3), "pitch": round(float(pi), 3), "yaw": round(float(y), 3)},
-                "gripper": {"width": round(self.gripper_width() * 100.0, 2)}}
+        """The quantities exactly as PEAR's model reads them (MotionController.state): base frame, cm / rad."""
+        from .pear_controller import MotionController
+        return MotionController.state(self.env, self._obs)
 
     def observation(self, t: int) -> Observation:
-        images = []
+        images, labels = [], []
         if self.cfg.include_images:
             for cam in self.cfg.cameras:
-                img = np.asarray(self._obs[cam])[::-1, ::-1]   # LIBERO renders upside down
+                img = np.asarray(self._obs[CAMERAS[cam]], dtype=np.uint8)[::-1, ::-1]   # rotated 180 degrees, as PEAR
                 images.append(png_data_url(np.ascontiguousarray(img)))
+                labels.append(cam)
         return Observation(state_text=json.dumps(self.state_dict()), images=images,
-                           image_tokens=self.cfg.image_tokens, t=t)
+                           image_tokens=self.cfg.image_tokens, t=t,
+                           reminder=self.cfg.reminder, image_labels=labels)
 
     # ---------------- episode
     def reset(self, init_idx: int, seed: int) -> Observation:
@@ -243,7 +258,7 @@ class LiberoLongEnv:
         self._obs = self.env.set_init_state(self.init_states[init_idx])
         for _ in range(self.cfg.no_op_steps):
             self._obs, _, _, _ = self.env.step([0.0] * 6 + [-1.0])
-        self._grip_cmd = -1.0
+        self._native_steps = 0              # PEAR's budget counts the model's native actions, not the settling
         self._obj_z0 = {}
         for p in self.goal:
             for name in p[1:]:
@@ -256,30 +271,22 @@ class LiberoLongEnv:
         return self.task_success()
 
     def step(self, delta: EEDelta, t: int) -> StepResult:
-        """Execute one PEAR action (EE delta) with the OSC controller until the target is reached."""
-        c = self.cfg
-        if delta.dgrip > 0:
-            self._grip_cmd = -1.0       # open  (CHECK sign convention against PEAR)
-        elif delta.dgrip < 0:
-            self._grip_cmd = 1.0        # close
-        target_p = self.ee_pos() + np.array([delta.dx, delta.dy, delta.dz])
-        dR = rpy2mat(delta.droll, delta.dpitch, delta.dyaw)
-        target_R = dR @ self.ee_mat() if c.rot_frame == "world" else self.ee_mat() @ dR
-        steps, success, settle = 0, False, 0
-        while steps < c.max_steps_per_action:
-            ep = target_p - self.ee_pos()
-            er = mat2axisangle(target_R @ self.ee_mat().T)
-            if np.linalg.norm(ep) < c.pos_tol and np.linalg.norm(er) < c.rot_tol:
-                settle += 1
-                if settle > c.gripper_steps:
-                    break
-            a = np.concatenate([np.clip(ep / c.pos_scale * c.gain, -1, 1),
-                                np.clip(er / c.rot_scale * c.gain, -1, 1), [self._grip_cmd]])
-            success = self.step_raw(a)
-            steps += 1
-            if success:
-                break
-        return StepResult(self.observation(t), steps, success,
+        """Execute one PEAR action with PEAR's own MotionController: closed loop on native OSC actions until
+        the targets are reached at rest, the robot stops short, the task ends, or a budget runs out."""
+        from .pear_controller import MotionController
+        action = {"arm": {"x": delta.dx * 100.0, "y": delta.dy * 100.0, "z": delta.dz * 100.0,
+                          "roll": delta.droll, "pitch": delta.dpitch, "yaw": delta.dyaw},
+                  "gripper": {"width": delta.dgrip}}
+        budget = self.cfg.step_budget - self._native_steps
+        if budget <= 0:
+            return StepResult(self.observation(t), 0, False,
+                              ee_pos=[float(x) for x in self.ee_pos()], gripper=self.gripper_width())
+        self._obs, actions, rewards, done, self.last_outcome = MotionController(
+            self.env, self._obs, action).move(budget)
+        self._native_steps += len(actions)
+        # PEAR's Episode.is_success: the episode ended and the action earned a reward
+        success = (bool(done) and sum(rewards) > 0.0) or self.task_success()
+        return StepResult(self.observation(t), len(actions), success,
                           ee_pos=[float(x) for x in self.ee_pos()], gripper=self.gripper_width())
 
     def close(self):
@@ -331,6 +338,8 @@ class ScriptedPickPlace:
         n = np.linalg.norm(d)
         if n > self.max_cm:
             d = d * self.max_cm / n
+        from .pear_controller import MotionController
+        d = MotionController._base(env.env)[1].T @ d      # world -> robot base frame, where actions live
         return {"x": float(d[0]), "y": float(d[1]), "z": float(d[2])}, grip
 
 

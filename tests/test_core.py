@@ -3,12 +3,12 @@ import math
 
 import pytest
 
-from stagecompact.actions import parse_response
+from stagecompact.actions import check_action, format_action, parse_response, to_delta
 from stagecompact.analysis.diagnose import diagnose_all, summarize
 from stagecompact.analysis.report import main as report_main
 from stagecompact.analysis.stats import mcnemar, min_lopsided_split, wilson
 from stagecompact.clients import MockClient
-from stagecompact.context_policy import DropReasoning, FullHistory, Observation, StageCompaction
+from stagecompact.context_policy import PEAR_REMINDER, DropReasoning, FullHistory, Observation, StageCompaction
 from stagecompact.loop import LoopConfig, run_condition, run_episode
 from stagecompact.prefix_cache import PrefixCacheSim
 from stagecompact.schema import read_episodes
@@ -153,14 +153,52 @@ def test_fallback():
 # ---------------------------------------------------------------- parsing / stats / shadow
 
 def test_parse_response():
-    txt = "<think>move left</think>\nOk.\n```json\n{\"arm\": {\"x\": -2, \"z\": 1.5}, \"gripper\": {\"width\": -1}}\n```"
-    p = parse_response(txt)
+    full = '{"arm": {"x": -2, "y": 0, "z": 1.5, "roll": 0, "pitch": 0, "yaw": 0}, "gripper": {"width": -1}}'
+    p = parse_response(f"<think>move left</think>\nOk.\n```json\n{full}\n```")
     assert p.reasoning == "move left"
     assert math.isclose(p.delta.dx, -0.02) and math.isclose(p.delta.dz, 0.015) and p.delta.dgrip == -1
     assert parse_response("no action here").delta is None
     assert parse_response("```json\n{bad json\n```").action is None
-    p2 = parse_response("```json\n{\"x\": 1}\n```", reasoning_field="think")
-    assert p2.reasoning == "think" and math.isclose(p2.delta.dx, 0.01)
+    p2 = parse_response(f"```json\n{full}\n```", reasoning_field="think")
+    assert p2.reasoning == "think" and math.isclose(p2.delta.dx, -0.02)
+
+
+def test_action_schema_is_pears():
+    """PEAR ends the episode on an action that is not exactly its schema; so do we."""
+    ok = {"arm": {"x": 1, "y": 0, "z": 0, "roll": 0, "pitch": 0, "yaw": 0.1}, "gripper": {"width": 0}}
+    assert check_action(ok) is None and to_delta(ok).dyaw == 0.1
+    missing = {"arm": {"x": 1, "z": 0}, "gripper": {"width": 0}}
+    extra = {**ok, "base": {"x": 0}}
+    not_number = {"arm": {**ok["arm"], "x": True}, "gripper": {"width": 0}}
+    infinite = {"arm": {**ok["arm"], "x": float("inf")}, "gripper": {"width": 0}}
+    for bad in (missing, extra, not_number, infinite, {"x": 1}, [1]):
+        assert check_action(bad) is not None and to_delta(bad) is None
+    assert parse_response('```json\n{"arm": {"x": 1}, "gripper": {"width": 0}}\n```').delta is None
+    assert math.isclose(to_delta({"x": 1}, strict=False).dx, 0.01)       # the lenient mapping is still there
+    assert parse_response(format_action({"x": 1.0}, 1.0)).delta.dgrip == 1.0   # the mock writes valid actions
+
+
+def test_pear_prompt_layout():
+    """System prompt carries the task; a user turn is state + reminder, then a label before each frame."""
+    o = Observation('{"arm": {}}', images=["<a>", "<b>"], image_tokens=258, t=0,
+                    reminder=PEAR_REMINDER, image_labels=["agentview", "wrist"])
+    pol = FullHistory()
+    pol.reset("PROTOCOL\n\n## TASK\n\n{instruction}\n", "put the bowl on the plate", o)
+    sys_msg, user = pol.messages()
+    assert sys_msg["content"].endswith("## TASK\n\nput the bowl on the plate\n")
+    parts = user["content"]
+    assert parts[0] == {"type": "text", "text": '{"arm": {}}\n\n' + PEAR_REMINDER}      # no "Task:" header
+    assert [x.get("text") for x in parts[1:]] == ["[agentview]", None, "[wrist]", None]
+    pol.record_round("because", "```json\n{}\n```", o)
+    a = pol.messages()[2]
+    assert a["content"] == "```json\n{}\n```" and a["reasoning_content"] == "because"     # field mode is the default
+    dr = DropReasoning()
+    dr.reset("S {instruction}", "t", o)
+    dr.record_round("because", "```json\n{}\n```", o)
+    assert "reasoning_content" not in dr.messages()[2]
+    legacy = FullHistory()
+    legacy.reset("no slot", "do it", o)                                   # a prompt without the slot keeps the header
+    assert legacy.messages()[1]["content"][0]["text"].startswith("Task: do it\n\n")
 
 
 def test_stats():

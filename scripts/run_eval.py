@@ -20,7 +20,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from stagecompact.context_policy import AssistantFormat, make_policy  # noqa: E402
 from stagecompact.loop import LoopConfig, run_condition  # noqa: E402
 
-# Placeholder until we copy PEAR's real LIBERO system prompt (paper App. H / repo).
+# Fallback only: the real prompt is prompts/pear_libero_system.txt (PEAR's system_prompt.md with the LIBERO
+# ENVIRONMENT section filled in and the {instruction} slot left for the task), used when the file exists.
+PEAR_SYSTEM_PROMPT_FILE = Path(__file__).resolve().parents[1] / "prompts" / "pear_libero_system.txt"
 DEFAULT_SYSTEM_PROMPT = """You are controlling a robot. Each turn you see the robot's current state and its camera images, and you respond with the next action.
 
 OBSERVATION: the state is {"arm": {"x","y","z" (cm), "roll","pitch","yaw" (rad)}, "gripper": {"width" (cm)}}, followed by the agent-view and wrist camera images.
@@ -45,9 +47,12 @@ def main():
     ap.add_argument("--base-url", default="http://localhost:8000/v1")
     ap.add_argument("--model", default="qwen3_8_27b")
     ap.add_argument("--effort", default=None, help="value for the chat-template effort kwarg")
-    ap.add_argument("--effort-key", default="reasoning_effort", help="CHECK: name of PEAR's effort kwarg")
-    ap.add_argument("--assistant-format", default="inline", choices=["inline", "field"])
-    ap.add_argument("--context-limit", type=int, default=256_000)
+    ap.add_argument("--effort-key", default="reasoning_effort",
+                    help="PEAR's chat-template kwarg (confirmed); values: xhigh (template default), medium, low")
+    ap.add_argument("--assistant-format", default="field", choices=["inline", "field"],
+                    help="field (correct for PEAR's template): past reasoning goes in reasoning_content")
+    ap.add_argument("--context-limit", type=int, default=260_096,
+                    help="PEAR's max_model_len: 4096 prompt tokens + 256000 response tokens")
     ap.add_argument("--fallback-budget", type=int, default=200_000)
     ap.add_argument("--max-new-tokens", type=int, default=32_768)
     ap.add_argument("--step-budget", type=int, default=520)
@@ -64,8 +69,13 @@ def main():
     from stagecompact.libero_env import EnvConfig, LiberoLongEnv, ScriptedPickPlace, setup_libero_config
     setup_libero_config(a.libero_root)
 
-    sys_prompt = Path(a.system_prompt_file).read_text() if a.system_prompt_file else DEFAULT_SYSTEM_PROMPT
-    env_cfg = EnvConfig(include_images=not a.no_images)
+    if a.system_prompt_file:
+        sys_prompt = Path(a.system_prompt_file).read_text()
+    elif PEAR_SYSTEM_PROMPT_FILE.exists():
+        sys_prompt = PEAR_SYSTEM_PROMPT_FILE.read_text()
+    else:
+        sys_prompt = DEFAULT_SYSTEM_PROMPT
+    env_cfg = EnvConfig(include_images=not a.no_images, step_budget=a.step_budget)
     envs: dict = {}
 
     def make_env(task_id):

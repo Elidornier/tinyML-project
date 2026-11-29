@@ -32,17 +32,33 @@ class Observation:
     images: list[str] = field(default_factory=list)   # data URLs ("data:image/png;base64,...") or placeholders
     image_tokens: int = 0                    # estimated tokens per image (for prefix-cache / budget estimates)
     t: int = 0                               # round this observation was taken before
+    # PEAR's user turn (pear/envs/tool.py, EnvironmentTool._observation): the state JSON, a blank line and a
+    # reminder in one text block, then for each camera a "[name]" text block followed by its frame.
+    reminder: str = ""                       # PEAR_REMINDER on real runs; "" keeps the bare state text
+    image_labels: list[str] = field(default_factory=list)   # camera names, one per image ("" / missing = no label)
+
+    def text(self) -> str:
+        return self.state_text + ("\n\n" + self.reminder if self.reminder else "")
 
     def content(self, header: str = "") -> list[dict]:
         parts: list[dict] = []
-        text = (header + "\n" if header else "") + self.state_text
+        text = (header + "\n\n" if header else "") + self.text()
         parts.append({"type": "text", "text": text})
-        for url in self.images:
+        for i, url in enumerate(self.images):
+            label = self.image_labels[i] if i < len(self.image_labels) else ""
+            if label:
+                parts.append({"type": "text", "text": f"[{label}]"})
             parts.append({"type": "image_url", "image_url": {"url": url}})
         return parts
 
     def est_tokens(self) -> int:
-        return est_text_tokens(self.state_text) + self.image_tokens * len(self.images)
+        labels = sum(est_text_tokens(f"[{x}]") for x in self.image_labels if x)
+        return est_text_tokens(self.text()) + labels + self.image_tokens * len(self.images)
+
+
+# repeated every turn by PEAR ("without it the model drops the json block")
+PEAR_REMINDER = "The current camera frames follow. End your response with one json block containing the next action."
+INSTRUCTION_SLOT = "{instruction}"           # in PEAR's system prompt template: the task goes in the system prompt
 
 
 def est_text_tokens(s: str) -> int:
@@ -73,13 +89,17 @@ class AssistantFormat:
     """How past assistant turns are written back into the context.
 
     PEAR keeps each episode as one growing token sequence, so past reasoning is *in* the
-    context. Many Qwen chat templates strip <think> blocks from past assistant turns. Which
-    mode reproduces PEAR exactly must be confirmed on the real chat template (Step 1):
-      - "inline": content = "<think>\\n{r}\\n</think>\\n\\n{action}"  (use with a template that keeps it,
-                  or render the prompt yourself and use /v1/completions)
-      - "field":  content = action, reasoning in message["reasoning_content"]
+    context. Confirmed on the chat template of mit-han-lab/Qwen3.8-27B-PEAR-LIBERO_only:
+      - "field" (default, correct): content = action, reasoning in message["reasoning_content"].
+        The template renders "<think>\\n{r}\\n</think>\\n\\n{action}" for every past turn as long as
+        preserve_thinking is true or unset (PEAR's client sends preserve_thinking=True). A turn sent
+        without reasoning_content renders an empty "<think>\\n\\n</think>\\n\\n" before the action,
+        which is what drop_reasoning and the in-stage fallback produce.
+      - "inline" (wrong for this template): the template never parses <think> out of content, so it
+        prepends its own empty think block and the turn carries two. Only for a server whose template
+        differs, or when rendering prompts ourselves for /v1/completions.
     """
-    mode: str = "inline"
+    mode: str = "field"
     think_open: str = "<think>\n"
     think_close: str = "\n</think>\n\n"
 
@@ -128,16 +148,20 @@ class ContextPolicy:
                                       action_tokens or est_text_tokens(action_text)))
 
     # ---- context construction
+    def _system_text(self) -> str:
+        """PEAR puts the task in the system prompt ("## TASK" section of its template)."""
+        return self.system_prompt.replace(INSTRUCTION_SLOT, self.instruction)
+
     def _head(self) -> list[Segment]:
-        return [
-            Segment("system", self.system_prompt, est_text_tokens(self.system_prompt), _h("sys", self.system_prompt)),
-        ]
+        s = self._system_text()
+        return [Segment("system", s, est_text_tokens(s), _h("sys", s))]
 
     def _task_text(self) -> str:
-        return f"Task: {self.instruction}"
+        # only for a system prompt without PEAR's {instruction} slot (placeholder prompt, tests)
+        return "" if INSTRUCTION_SLOT in self.system_prompt else f"Task: {self.instruction}"
 
     def _first_user(self, obs: Observation, extra_text: str = "") -> Segment:
-        header = self._task_text() + (("\n\n" + extra_text) if extra_text else "")
+        header = "\n\n".join(x for x in (self._task_text(), extra_text) if x)
         return Segment("user", obs.content(header), est_text_tokens(header) + obs.est_tokens(),
                        _h("u0", header, obs.t, obs.state_text, len(obs.images)))
 

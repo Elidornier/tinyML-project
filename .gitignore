@@ -14,3 +14,4 @@ models/
 hf/
 *.hdf5
 *.safetensors
+.venv/

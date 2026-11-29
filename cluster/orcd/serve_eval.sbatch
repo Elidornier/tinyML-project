@@ -18,12 +18,12 @@ source "$(dirname "$0")/env.sh" 2>/dev/null || source cluster/orcd/env.sh
 
 CONDITION=${CONDITION:?set CONDITION=full_history|drop_reasoning|stage_compaction}
 EFFORT=${EFFORT:-xhigh}
-EFFORT_KEY=${EFFORT_KEY:-reasoning_effort}        # CHECK (Person B): PEAR's chat-template kwarg
+EFFORT_KEY=${EFFORT_KEY:-reasoning_effort}        # confirmed on PEAR's chat template (xhigh | medium | low)
 TASKS=${TASKS:-0-9}
 INITS=${INITS:-0-3}
 SEED=${SEED:-0}
 WORKERS=${WORKERS:-4}
-MAX_LEN=${MAX_LEN:-262144}
+MAX_LEN=${MAX_LEN:-260096}                        # PEAR's max_model_len (4096 prompt + 256000 response tokens)
 MAX_NEW=${MAX_NEW:-32768}
 SHADOW=${SHADOW:-}                                # set SHADOW=1 to also record shadow-mode judgements
 RUN_NAME=${RUN_NAME:-${CONDITION}_${EFFORT}_init${INITS}}

@@ -15,7 +15,7 @@ For Colab, put a copy in Drive at `My Drive/tinyML-project` (the notebooks read 
 | **Where** | ORCD (H100/H200) | Colab CPU (or laptop) | Colab CPU | Colab CPU |
 | **Run** | `cluster/orcd/setup.sh`, `check_node.sbatch`, then low-effort dev runs (`cluster/orcd/README.md`) | `notebooks/B_prompt_format_and_tokens.ipynb` | `notebooks/A_simulator_and_stage_oracle.ipynb` | `notebooks/D_analysis_and_compute.ipynb`, then `report` on Person 3's mock logs |
 | **Answers** | Does the model serve? Decode/prefill speed, `cached_tokens` within a stage, do real episodes parse and move the arm? | Chat template: is past `<think>` kept? Effort kwarg name. Real system prompt, state/action keys, gripper sign, step budget, tokens per image | Stages for all 10 tasks read right. Pose executor moves the EE as commanded. Oracle agrees with `_check_success` on demo replays. Stage-timing stats | Report pipeline works. Stuck/progressing rule tuned. GPU-hours estimate from Person 1's speeds |
-| **Pushes** | Partition/GRES names and env paths in `cluster/orcd/env.sh`; speeds under *Findings* | `prompts/pear_libero_system.txt` + fixes to every `CHECK` in the code | `logs/demo_stage_timelines.json`; fixes to `libero_env.py` if needed | Notes under *Findings* |
+| **Pushes** | Partition/GRES names and env paths in `cluster/orcd/env.sh`; speeds under *Findings* | `prompts/pear_libero_system.txt` + fixes to every `CHECK` in the code (done, see *Findings*) | `logs/demo_stage_timelines.json`; fixes to `libero_env.py` if needed | Notes under *Findings* |
 
 **Everyone, on day 1:** get an ORCD environment you can submit from. Either Person 1 installs into a group
 directory everyone can read (then everyone sets `WORK_DIR` in `cluster/orcd/env.sh` to it), or each person runs
@@ -70,16 +70,26 @@ python -m stagecompact.analysis.report logs/*_xhigh_init*/episodes.shard*.jsonl 
 ---
 
 ## Things to confirm (`CHECK` in the code)
-- [P2] Chat template: are past assistant `<think>` blocks kept? → `AssistantFormat(mode=...)` in `context_policy.py`.
-  If the template strips them, full history over the chat API is really drop reasoning, so we must render prompts ourselves.
-- [P2] Effort kwarg name and values → `EFFORT_KEY` in `serve_eval.sbatch` / `--effort-key` in `scripts/run_eval.py`.
-- [P2] PEAR's LIBERO system prompt → `prompts/pear_libero_system.txt` (the job scripts pick it up automatically).
-- [P2] Observation format (state text, cameras, image size) → `LiberoLongEnv.state_dict/observation`, `EnvConfig`.
-- [P2] Action keys, units, rotation frame, gripper sign → `actions.ACTION_KEYS`, `EnvConfig.rot_frame`, `LiberoLongEnv.step`.
-- [P2] Step budget per episode in PEAR's LIBERO harness → `LoopConfig.step_budget` / `--step-budget` (now 520 sim steps).
-- [P3] Pose executor moves the EE by the commanded delta (± tolerance), and gripper open/close signs are right.
-- [P3] The oracle's per-predicate checks agree with `_check_success` on demo replays.
-- [P1] `cached_tokens` is reported and high (>90%) within a stage, which checks our prefix-cache accounting.
+- [x] [P2] Chat template: past reasoning is kept, but only from `message["reasoning_content"]` with `preserve_thinking`
+  true or unset. `AssistantFormat` now defaults to `mode="field"`. Inline `<think>` in the content is wrong for this
+  template (the turn gets two think blocks).
+- [x] [P2] Effort kwarg: `reasoning_effort`, values `xhigh` (template default), `medium`, `low`. Any other value raises.
+- [x] [P2] PEAR's LIBERO system prompt → `prompts/pear_libero_system.txt`. The task goes in its `## TASK` section, not in
+  the first user turn.
+- [x] [P2] Observation format → state JSON, blank line, reminder sentence; then `[agentview]` + frame, `[wrist]` + frame.
+  Frames are 512×512 and rotated 180°, so "left"/"right" in the instruction are swapped.
+- [x] [P2] Action keys `{"arm": {x,y,z,roll,pitch,yaw}, "gripper": {width}}`, cm / rad, robot **base** frame. Angles are
+  added to the current roll/pitch/yaw. Width > 0 opens fully, < 0 closes fully, 0 holds. Anything that is not exactly
+  this schema is a parse failure.
+- [x] [P2] Step budget: 520 native steps per episode for `libero_10`, at most 100 per action.
+- [ ] [P3] Pose executor moves the EE by the commanded delta (± tolerance), and gripper open/close signs are right.
+  **The executor is now PEAR's own `MotionController` (`stagecompact/pear_controller.py`). It has not been run in the
+  simulator yet: rerun notebook A section 2 before gate 2.**
+- [ ] [P3] The oracle's per-predicate checks agree with `_check_success` on demo replays.
+- [ ] [P1] `cached_tokens` is reported and high (>90%) within a stage, which checks our prefix-cache accounting.
+- [ ] [P1] **New, before gate 1:** run `python scripts/check_server_prompt.py --base-url ... --model qwen3_8_27b` on the
+  live server. It checks that vLLM passes `reasoning_content` on past assistant turns into the template. If it prints
+  PROBLEM, full history is silently drop reasoning.
 
 ## Risks found while building
 1. **The 4-bit checkpoint is not the LIBERO-only model.** `Qwen3.8-27B-PEAR-NVFP4` is the *final* PEAR model.
@@ -92,3 +102,43 @@ python -m stagecompact.analysis.report logs/*_xhigh_init*/episodes.shard*.jsonl 
 
 ## Findings
 _(fill in as you go: date, who, what)_
+
+### 2026-11-29, Person 2 (PEAR format). Sources: tokenizer/processor of `mit-han-lab/Qwen3.8-27B-PEAR-LIBERO_only`; `github.com/mit-han-lab/pear` @ `b941485`
+
+**Chat template**
+- Past reasoning is rendered as `<think>\n{r}\n</think>\n\n{action}` only when it is sent in `reasoning_content`.
+  `preserve_thinking=false` strips it from every turn before the last user message.
+- A past turn sent without `reasoning_content` renders an empty `<think>\n\n</think>\n\n` before the action. That is
+  what drop reasoning and the in-stage fallback now produce (about 4 tokens per turn).
+- `reasoning_effort`: `xhigh` and `low` each put one sentence at the top of the system message; `medium` adds nothing.
+- PEAR's client always sends `enable_thinking=True, preserve_thinking=True`. `OpenAIClient` now does the same.
+
+**Tokens (measured with the real processor)**
+- 512×512 frame: 258 tokens (256 + 2 markers). 256×256 would be 66. `EnvConfig.image_tokens = 258`.
+- One user turn (state + reminder + 2 labelled frames): 609 tokens, of which 93 are text.
+- System prompt with the LIBERO section: 369 tokens before the task text.
+
+**Harness facts (`pear/envs/libero/env.py`, `controller.py`, `pear/envs/tool.py`, `pear/agent_loop/`)**
+- Context: `max_model_len` 260096 = 4096 prompt + 256000 response tokens. `MAX_LEN` and `--context-limit` now default to it.
+- Sampling: temperature 1, top_p 0.95, top_k −1, repetition_penalty 1 (we had top_k 20).
+- Reset: 10 no-op steps with the gripper open; scene seed 7 (we still pass our own seed; the init state is set explicitly).
+- Success: the simulator ends the episode and the action earned a reward.
+- Server: PEAR serves with `reasoning_parser: qwen3`. Our parser also handles reasoning left inline, so either works.
+
+**Offline context model, 2-stage task, boundary at the midpoint (peak context in tokens; limit 260,096)**
+
+| rounds | effort | full history | drop reasoning | stage compaction |
+|---|---|---|---|---|
+| 20 | xhigh | 77,057 | 16,257 | 42,584 |
+| 40 | xhigh | 153,777 | 28,977 | 80,944 |
+| 70 | xhigh | 268,857 (over) | 48,057 | 138,484 |
+| 70 | low | 105,057 | 45,717 | 54,244 |
+
+Full history at xhigh (3,200 reasoning tokens per round, the paper's figure) crosses the limit at about 68 rounds.
+With 520 native steps and up to 100 per action, an episode needs actions of under 8 steps on average to get there.
+Person 1's dev runs will show how many rounds real episodes take.
+
+**Open**
+- `libero_env.py` was rewritten around PEAR's controller without a simulator on hand (see the P3 item above).
+- `ScriptedPickPlace` (mock runs only) now converts its deltas to the base frame; also untested in the simulator.
+- Notebook B still says 256×256 and `IMG_TOK = 256`; use 512 and 258 if you rerun it.

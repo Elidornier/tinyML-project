@@ -43,11 +43,11 @@ class Env(Protocol):
 
 @dataclass
 class LoopConfig:
-    context_limit: int = 256_000        # PEAR's limit; applied per model call under compaction
+    context_limit: int = 260_096        # PEAR's max_model_len; applied per model call under compaction
     fallback_budget: int = 200_000      # B in Algorithm 1 (in-stage fallback)
     max_new_tokens: int = 32_768        # per action call
     note_max_tokens: int = 2_048        # progress note call (reasoning + note)
-    step_budget: int = 520              # simulator steps (LIBERO-10 convention in OpenVLA etc.; check PEAR's)
+    step_budget: int = 520              # native sim steps; PEAR's LiberoEnv.MAX_STEP_N_BY_SUITE["libero_10"]
     max_rounds: int = 200
     shadow: bool = False
     shadow_max_tokens: int = 4_096
