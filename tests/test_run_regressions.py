@@ -5,11 +5,12 @@ import pytest
 from scripts.run_eval import check_shard
 from stagecompact.actions import format_action
 from stagecompact.analysis.diagnose import diagnose_episode
-from stagecompact.analysis.report import load, main_table, require_complete
+from stagecompact.analysis.report import load, main_table, plots, require_complete
 from stagecompact.clients import Completion, MockClient
 from stagecompact.context_policy import StageCompaction
-from stagecompact.loop import LoopConfig, run_episode
-from stagecompact.schema import CONDITIONS, EpisodeRecord, RoundRecord, append_episode
+from stagecompact.loop import LoopConfig, run_condition, run_episode
+from stagecompact.schema import CONDITIONS, AuxiliaryCall, EpisodeRecord, RoundRecord, append_episode, read_episodes
+from stagecompact.shadow import parse_judge
 
 from .fake_env import FakeEnv, slow_controller
 
@@ -71,6 +72,40 @@ def test_bad_note_keeps_history_and_episode_continues(note, status):
     assert ep.rounds[-1].stage_idx == 1
 
 
+def test_note_connection_failure_leaves_episode_available_for_resume(tmp_path):
+    class Client(MockClient):
+        fail_second_note = True
+        notes = 0
+
+        def chat(self, messages, purpose="act", **kwargs):
+            if purpose == "note":
+                self.notes += 1
+                if self.fail_second_note and self.notes == 2:
+                    raise ConnectionError("Connection reset while checking context length")
+            return super().chat(messages, purpose=purpose, **kwargs)
+
+    env = FakeEnv()
+    client = Client(controller=slow_controller(env), reasoning_tokens_mean=100, reasoning_tokens_sd=0)
+    path = tmp_path / "episodes.jsonl"
+    episodes = [(0, 0, 0), (0, 1, 0)]
+
+    with pytest.raises(ConnectionError, match="Connection reset"):
+        run_condition(lambda _: env, client, StageCompaction(), "SYS", episodes, path, verbose=False)
+    assert [ep.episode_id for ep in read_episodes(path)] == ["0-0-0"]
+
+    client.fail_second_note = False
+    run_condition(lambda _: env, client, StageCompaction(), "SYS", episodes, path, verbose=False)
+    assert [(ep.episode_id, ep.n_compactions) for ep in read_episodes(path)] == [("0-0-0", 1), ("0-1-0", 1)]
+
+
+def test_judge_accepts_formatting_and_explanation():
+    assert parse_judge("Yes, it is complete") is True
+    assert parse_judge("**Yes**") is True
+    assert parse_judge("**No.** The object is outside the basket.") is False
+    assert parse_judge("Maybe yes") is None
+    assert parse_judge("Yes and no") is None
+
+
 def test_shadow_plan_is_blind_and_usage_includes_terminal_judgment():
     class Client(MockClient):
         def chat(self, messages, purpose="act", **kwargs):
@@ -88,6 +123,7 @@ def test_shadow_plan_is_blind_and_usage_includes_terminal_judgment():
     ep = run_episode(env, client, StageCompaction(), "SYS", 0, 0, LoopConfig(context_limit=100_000, shadow=True))
     assert ep.success and ep.rounds[-1].shadow_truth is True and ep.rounds[-1].shadow_done is True
     assert ep.meta["note_reprocessed"] == 500
+    assert ep.meta["context_limit"] == 100_000
     assert ep.peak_context == 25_008
     assert ep.total_generated == sum(c.completion_tokens for c in [*ep.rounds, *ep.auxiliary_calls])
     assert ep.total_reprocessed == sum(c.reprocessed_tokens for c in [*ep.rounds, *ep.auxiliary_calls])
@@ -130,3 +166,35 @@ def test_final_report_and_shards_reject_incomplete_or_duplicate_ids(tmp_path):
         load(paths)
     with pytest.raises(ValueError, match="duplicate IDs"):
         check_shard(paths[0], CONDITIONS[0], {"0-0-0"}, complete=True)
+
+
+def test_report_counts_non_ok_calls_and_rejects_old_request_errors():
+    by_cond = {c: {"0-0-0": EpisodeRecord("0-0-0", c, 0, "task", 0, 0)} for c in CONDITIONS}
+    ep = by_cond["stage_compaction"]["0-0-0"]
+    ep.auxiliary_calls.extend([AuxiliaryCall("note", 1), AuxiliaryCall("note", 2, "truncated"),
+                               AuxiliaryCall("note", 3, "no_context_room")])
+    header, _, *rows = main_table(by_cond).splitlines()
+    columns = [column.strip() for column in header.strip("|").split("|")]
+    stage_row = next(row for row in rows if row.startswith("| stage_compaction "))
+    assert stage_row.strip("|").split("|")[columns.index("Aux calls non-OK")].strip() == "2"
+    require_complete(by_cond, 1)
+    ep.auxiliary_calls.append(AuxiliaryCall("note", 4, "request_error:ConnectionError"))
+    with pytest.raises(ValueError, match="rerun episodes with auxiliary request errors"):
+        require_complete(by_cond, 1)
+
+
+def test_context_plot_uses_logged_limit_and_labels_old_log_default(tmp_path, monkeypatch):
+    from matplotlib.axes import Axes
+
+    original = Axes.axhline
+    limits = []
+
+    def record_limit(self, y, *args, **kwargs):
+        limits.append((y, kwargs["label"]))
+        return original(self, y, *args, **kwargs)
+
+    monkeypatch.setattr(Axes, "axhline", record_limit)
+    episode = EpisodeRecord("0-0-0", "full_history", 0, "task", 0, 0, meta={"context_limit": 65_536})
+    legacy = EpisodeRecord("0-1-0", "full_history", 0, "task", 1, 0)
+    plots({"full_history": {e.episode_id: e for e in [episode, legacy]}}, tmp_path)
+    assert limits == [(65.536, "Limit (65.536k)"), (260.096, "Default limit for old logs (260.096k)")]

@@ -12,6 +12,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import mean, median
 
+from ..loop import DEFAULT_CONTEXT_LIMIT
 from ..schema import CONDITIONS, OUTCOMES, EpisodeRecord, read_episodes
 from ..shadow import JudgeStats, plan_agreement
 from .diagnose import diagnose_all, summarize
@@ -42,12 +43,16 @@ def require_complete(by_cond, expected: int) -> None:
         if any(ep.meta.get("shadow") or ep.shadow_stages is not None or ep.meta.get("shadow_tokens")
                for ep in episodes.values()):
             raise ValueError(f"{condition}: shadow diagnostics belong in a separate report")
+        failed_requests = sorted(ep.episode_id for ep in episodes.values()
+                                 if any(call.status.startswith("request_error") for call in ep.auxiliary_calls))
+        if failed_requests:
+            raise ValueError(f"{condition}: rerun episodes with auxiliary request errors: {failed_requests}")
 
 
 def main_table(by_cond) -> str:
     failures = OUTCOMES[1:]
     columns = ["Condition", "n", "Success (95% CI)", *failures, "Peak ctx (med)", "Gen tok/ep (mean)",
-               "Reprocessed tok/ep", "Compactions", "Fallbacks", "Wall s/ep"]
+               "Reprocessed tok/ep", "Compactions", "Fallbacks", "Aux calls non-OK", "Wall s/ep"]
     rows = ["| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
     for c, eps in by_cond.items():
         E = list(eps.values())
@@ -55,11 +60,12 @@ def main_table(by_cond) -> str:
         k = sum(e.success for e in E)
         p, lo, hi = wilson(k, n)
         oc = Counter(e.outcome for e in E)
+        aux_failures = sum(call.status != "ok" for e in E for call in e.auxiliary_calls)
         rows.append(f"| {c} | {n} | {p:.1%} [{lo:.1%}, {hi:.1%}] | " +
                     " | ".join(str(oc.get(o, 0)) for o in failures) +
                     f" | {median(e.peak_context for e in E):,.0f} | {mean(e.total_generated for e in E):,.0f}"
                     f" | {mean(e.total_reprocessed for e in E):,.0f} | {sum(e.n_compactions for e in E)}"
-                    f" | {sum(e.n_fallbacks for e in E)} | {mean(e.wall_s for e in E):.0f} |")
+                    f" | {sum(e.n_fallbacks for e in E)} | {aux_failures} | {mean(e.wall_s for e in E):.0f} |")
     return "\n".join(rows)
 
 
@@ -111,13 +117,24 @@ def plots(by_cond, out: Path):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(6, 3.5))
+    limits = set()
+    has_legacy = False
     for c, eps in by_cond.items():
         for i, e in enumerate(eps.values()):
+            limit = e.meta.get("context_limit")
+            if limit is None:
+                has_legacy = True
+            else:
+                limits.add(limit)
             ctx = [r.prompt_tokens + r.completion_tokens for r in e.rounds]
             ax.plot(range(1, len(ctx) + 1), [x / 1000 for x in ctx], lw=0.8, alpha=0.5,
                     label=c if i == 0 else None,
                     color={"full_history": "C0", "drop_reasoning": "C1", "stage_compaction": "C2"}.get(c, "C3"))
-    ax.axhline(256, ls="--", c="k", lw=0.8)
+    for limit in sorted(limits):
+        ax.axhline(limit / 1000, ls="--", c="k", lw=0.8, label=f"Limit ({limit / 1000:g}k)")
+    if has_legacy and DEFAULT_CONTEXT_LIMIT not in limits:
+        ax.axhline(DEFAULT_CONTEXT_LIMIT / 1000, ls=":", c="k", lw=0.8,
+                   label=f"Default limit for old logs ({DEFAULT_CONTEXT_LIMIT / 1000:g}k)")
     ax.set_xlabel("round")
     ax.set_ylabel("action-call context (k tokens)")
     ax.legend(frameon=False)

@@ -18,6 +18,8 @@ from .schema import AuxiliaryCall, EpisodeRecord, RoundRecord
 from .shadow import JUDGE_PROMPT, PLAN_PROMPT, parse_judge, parse_plan
 from .stages import Stage, StageTracker
 
+DEFAULT_CONTEXT_LIMIT = 260_096
+
 
 @dataclass
 class StepResult:
@@ -43,7 +45,7 @@ class Env(Protocol):
 
 @dataclass
 class LoopConfig:
-    context_limit: int = 260_096        # PEAR's max_model_len; applied per model call under compaction
+    context_limit: int = DEFAULT_CONTEXT_LIMIT  # PEAR's max_model_len; applied per model call under compaction
     fallback_budget: int = 200_000      # B in Algorithm 1 (in-stage fallback)
     max_new_tokens: int = 32_768        # per action call
     note_max_tokens: int = 2_048        # progress note call (reasoning + note)
@@ -56,6 +58,10 @@ class LoopConfig:
 
 
 def _is_context_limit(exc: Exception) -> bool:
+    # A transport or server failure is not a budget rejection, even if its message mentions context.
+    status = getattr(exc, "status_code", None)
+    if status not in (400, 413, 422) and not (status is None and isinstance(exc, ValueError)):
+        return False
     msg = str(exc).lower()
     return any(term in msg for term in ("context length", "context window", "context limit",
                                        "max_model_len", "maximum sequence length"))
@@ -73,7 +79,7 @@ def run_episode(env: Env, client, policy: ContextPolicy, system_prompt: str,
     cache = PrefixCacheSim(block_size=cfg.block_size)
     ep = EpisodeRecord(episode_id=f"{env.task_id}-{init_idx}-{seed}", condition=policy.name,
                        task_id=env.task_id, task_name=env.task_name, init_idx=init_idx, seed=seed,
-                       stages=[s.text for s in stages])
+                       stages=[s.text for s in stages], meta={"context_limit": cfg.context_limit})
     previous_prompt: list[Segment] = []
     previous_prompt_tokens = 0
 
@@ -107,7 +113,9 @@ def run_episode(env: Env, client, policy: ContextPolicy, system_prompt: str,
             comp = client.chat([seg.message() for seg in request], purpose=purpose,
                                max_tokens=min(limit, room), seed=seed + t, **kwargs)
         except Exception as exc:
-            record.status = "context_limit" if _is_context_limit(exc) else f"request_error:{type(exc).__name__}"
+            if not _is_context_limit(exc):
+                raise
+            record.status = "context_limit"
             return record, None
         finally:
             record.wall_s = time.perf_counter() - start

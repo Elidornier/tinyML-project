@@ -19,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from stagecompact.context_policy import AssistantFormat, make_policy  # noqa: E402
-from stagecompact.loop import LoopConfig, run_condition  # noqa: E402
+from stagecompact.loop import DEFAULT_CONTEXT_LIMIT, LoopConfig, run_condition  # noqa: E402
 from stagecompact.schema import read_episodes  # noqa: E402
 
 # Fallback only: the real prompt is prompts/pear_libero_system.txt (PEAR's system_prompt.md with the LIBERO
@@ -67,7 +67,7 @@ def main():
                     help="PEAR's chat-template kwarg (confirmed); values: xhigh (template default), medium, low")
     ap.add_argument("--assistant-format", default="field", choices=["inline", "field"],
                     help="field (correct for PEAR's template): past reasoning goes in reasoning_content")
-    ap.add_argument("--context-limit", type=int, default=260_096,
+    ap.add_argument("--context-limit", type=int, default=DEFAULT_CONTEXT_LIMIT,
                     help="PEAR's max_model_len: 4096 prompt tokens + 256000 response tokens")
     ap.add_argument("--fallback-budget", type=int, default=200_000)
     ap.add_argument("--max-new-tokens", type=int, default=32_768)

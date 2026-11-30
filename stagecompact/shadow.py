@@ -7,7 +7,7 @@ the current context, so it shares the prefix with the next action call (cheap wi
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional, Sequence
 
 PLAN_PROMPT = (
@@ -22,22 +22,16 @@ JUDGE_PROMPT = (
 )
 
 
-def plan_request(messages: list[dict]) -> list[dict]:
-    return list(messages) + [{"role": "user", "content": PLAN_PROMPT}]
-
-
-def judge_request(messages: list[dict], stage_text: str) -> list[dict]:
-    return list(messages) + [{"role": "user", "content": JUDGE_PROMPT.format(stage=stage_text)}]
-
-
 def parse_plan(text: str) -> list[str]:
     items = re.findall(r"^\s*\d+[.)]\s*(.+?)\s*$", text, flags=re.M)
     return items or [l.strip("-* ").strip() for l in text.splitlines() if l.strip()]
 
 
 def parse_judge(text: str) -> Optional[bool]:
-    m = re.fullmatch(r"(yes|no)[.!]?", text.strip().lower())
-    return None if not m else m.group(1) == "yes"
+    """Read an explicit yes/no at the start, with optional Markdown or explanation."""
+    text = re.sub(r"^(\*\*|__|\*|_|`)((?:yes|no)[.!]?)\1", r"\2", text.strip(), flags=re.IGNORECASE)
+    match = re.match(r"(yes|no)(?=$|[.!,:](?:\s|$))", text, re.IGNORECASE)
+    return None if match is None else match[1].lower() == "yes"
 
 
 # --------------------------------------------------------------------------- metrics
