@@ -17,8 +17,8 @@ export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
 export MODEL_DIR=${MODEL_DIR:-$WORK_DIR/models/PEAR-LIBERO_only}
 export DRAFT_DIR=${DRAFT_DIR:-$WORK_DIR/models/PEAR-DFlash2}
 
-# vLLM flags PEAR serves Qwen3.8-27B with (MODEL_SERVER_ARGS in pear/examples/models/qwen3_8_27b_pear/qwen3_8_27b.sh):
-# the qwen3 reasoning parser, and prefix-cache settings that keep the linear-attention (Mamba) layers' states at every
-# block boundary, without which prefix-cache hits on this hybrid model can be lost. Used by serve_eval and probe.
-export PEAR_SERVER_ARGS=${PEAR_SERVER_ARGS:-"--reasoning-parser qwen3 --prefix-cache-retention-interval None \
-  --no-enable-extensible-kv-cache --no-mm-device-do-normalize --no-numa-bind"}
+# vLLM flags from PEAR's MODEL_SERVER_ARGS (pear/examples/models/qwen3_8_27b_pear/qwen3_8_27b.sh) that plain
+# `vllm serve` 0.28 accepts. Two of PEAR's, --prefix-cache-retention-interval None and --no-enable-extensible-kv-cache,
+# belong to PEAR's own server launcher and make `vllm serve` exit, so they are left out; probe.sbatch measures whether
+# prefix caching still hits on this hybrid model without them. Used by serve_eval and probe.
+export PEAR_SERVER_ARGS=${PEAR_SERVER_ARGS:-"--reasoning-parser qwen3 --no-mm-device-do-normalize --no-numa-bind"}
