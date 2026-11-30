@@ -192,14 +192,17 @@ class LiberoLongEnv:
     def predicates(self) -> dict[str, bool]:
         return {predicate_key(p): self.eval_predicate(p) for p in self.goal}
 
-    def progress(self) -> float:
-        """Distance-to-go for the first unfinished two-object goal: |ee-obj| + |obj-target| (m).
-        Unary goals (open/close/turnon) return 0 -- the diagnosis then falls back to motion cues."""
+    def progress_measurement(self) -> tuple[Optional[str], Optional[float]]:
+        """First unfinished two-object goal and its distance in metres."""
         for p in self.goal:
             if len(p) == 3 and not self.eval_predicate(p):
                 o = self.obj_pos(p[1])
-                return float(np.linalg.norm(self.ee_pos() - o) + np.linalg.norm(o - self.obj_pos(p[2])))
-        return 0.0
+                distance = np.linalg.norm(self.ee_pos() - o) + np.linalg.norm(o - self.obj_pos(p[2]))
+                return predicate_key(p), float(distance)
+        return None, None
+
+    def progress(self) -> Optional[float]:
+        return self.progress_measurement()[1]
 
     def task_success(self) -> bool:
         return bool(self.inner._check_success())

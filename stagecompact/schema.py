@@ -37,6 +37,20 @@ class RoundRecord:
     shadow_truth: Optional[bool] = None      # simulator's answer to the same question
     sim_steps: int = 0                       # simulator steps used by this round's action
     wall_s: float = 0.0
+    cached_tokens: Optional[int] = None       # server measurement, if available
+    progress_goal: Optional[str] = None      # predicate used for the distance measurement
+
+
+@dataclass
+class AuxiliaryCall:
+    purpose: str                              # note | shadow_plan | shadow_judge
+    round_idx: int                           # 0 for the initial plan
+    status: str = "ok"
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    cached_tokens: Optional[int] = None
+    reprocessed_tokens: int = 0
+    wall_s: float = 0.0
 
 
 @dataclass
@@ -60,12 +74,14 @@ class EpisodeRecord:
     n_fallbacks: int = 0
     wall_s: float = 0.0
     meta: dict[str, Any] = field(default_factory=dict)
+    auxiliary_calls: list[AuxiliaryCall] = field(default_factory=list)
 
     def finalize(self) -> "EpisodeRecord":
         self.success = self.outcome == "success"
-        self.peak_context = max((r.prompt_tokens + r.completion_tokens for r in self.rounds), default=0)
-        self.total_generated = sum(r.completion_tokens for r in self.rounds)
-        self.total_reprocessed = sum(r.reprocessed_tokens for r in self.rounds)
+        calls = [*self.rounds, *self.auxiliary_calls]
+        self.peak_context = max((r.prompt_tokens + r.completion_tokens for r in calls), default=0)
+        self.total_generated = sum(r.completion_tokens for r in calls)
+        self.total_reprocessed = sum(r.reprocessed_tokens for r in calls)
         self.n_compactions = sum(r.compacted for r in self.rounds)
         self.n_fallbacks = sum(r.fallback for r in self.rounds)
         return self
@@ -77,6 +93,7 @@ class EpisodeRecord:
     def from_dict(d: dict) -> "EpisodeRecord":
         d = dict(d)
         d["rounds"] = [RoundRecord(**r) for r in d.get("rounds", [])]
+        d["auxiliary_calls"] = [AuxiliaryCall(**r) for r in d.get("auxiliary_calls", [])]
         return EpisodeRecord(**d)
 
 

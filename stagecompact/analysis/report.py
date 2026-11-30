@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import mean, median
 
-from ..schema import OUTCOMES, EpisodeRecord, read_episodes
+from ..schema import CONDITIONS, OUTCOMES, EpisodeRecord, read_episodes
 from ..shadow import JudgeStats, plan_agreement
 from .diagnose import diagnose_all, summarize
 from .stats import mcnemar, wilson
@@ -21,14 +21,34 @@ from .stats import mcnemar, wilson
 def load(paths) -> dict[str, dict[str, EpisodeRecord]]:
     by_cond: dict[str, dict[str, EpisodeRecord]] = defaultdict(dict)
     for ep in read_episodes(paths):
-        by_cond[ep.condition][ep.episode_id] = ep
+        episodes = by_cond[ep.condition]
+        if ep.episode_id in episodes:
+            raise ValueError(f"Duplicate episode ID {ep.episode_id} in {ep.condition}")
+        episodes[ep.episode_id] = ep
     return by_cond
 
 
+def require_complete(by_cond, expected: int) -> None:
+    if set(by_cond) != set(CONDITIONS):
+        raise ValueError(f"Final report requires {', '.join(CONDITIONS)}")
+    baseline_ids = set(by_cond["full_history"])
+    for condition, episodes in by_cond.items():
+        if len(episodes) != expected:
+            raise ValueError(f"{condition}: expected {expected} episodes, found {len(episodes)}")
+        if episodes.keys() != baseline_ids:
+            missing = sorted(baseline_ids - episodes.keys())
+            extra = sorted(episodes.keys() - baseline_ids)
+            raise ValueError(f"{condition}: IDs differ from full_history (missing={missing}, unexpected={extra})")
+        if any(ep.meta.get("shadow") or ep.shadow_stages is not None or ep.meta.get("shadow_tokens")
+               for ep in episodes.values()):
+            raise ValueError(f"{condition}: shadow diagnostics belong in a separate report")
+
+
 def main_table(by_cond) -> str:
-    rows = ["| Condition | n | Success (95% CI) | " + " | ".join(OUTCOMES[1:4]) +
-            " | Peak ctx (med) | Gen tok/ep (mean) | Reprocessed tok/ep | Compactions | Fallbacks | Wall s/ep |",
-            "|" + "---|" * 13]
+    failures = OUTCOMES[1:]
+    columns = ["Condition", "n", "Success (95% CI)", *failures, "Peak ctx (med)", "Gen tok/ep (mean)",
+               "Reprocessed tok/ep", "Compactions", "Fallbacks", "Wall s/ep"]
+    rows = ["| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
     for c, eps in by_cond.items():
         E = list(eps.values())
         n = len(E)
@@ -36,7 +56,7 @@ def main_table(by_cond) -> str:
         p, lo, hi = wilson(k, n)
         oc = Counter(e.outcome for e in E)
         rows.append(f"| {c} | {n} | {p:.1%} [{lo:.1%}, {hi:.1%}] | " +
-                    " | ".join(str(oc.get(o, 0)) for o in OUTCOMES[1:4]) +
+                    " | ".join(str(oc.get(o, 0)) for o in failures) +
                     f" | {median(e.peak_context for e in E):,.0f} | {mean(e.total_generated for e in E):,.0f}"
                     f" | {mean(e.total_reprocessed for e in E):,.0f} | {sum(e.n_compactions for e in E)}"
                     f" | {sum(e.n_fallbacks for e in E)} | {mean(e.wall_s for e in E):.0f} |")
@@ -58,7 +78,9 @@ def paired_table(by_cond, base="full_history") -> str:
         rescued = [i for i in ids if not B[i].success and eps[i].success]
         rescued_cl = [i for i in rescued if B[i].outcome == "context_limit"]
         lost = [i for i in ids if B[i].success and not eps[i].success]
-        out.append(f"**{c} vs {base}**: {pr}\n"
+        warning = (f"\n- Partial comparison: matched {len(ids)} of {len(B)} {base} "
+                   f"and {len(eps)} {c} episodes.") if len(ids) != len(B) or len(ids) != len(eps) else ""
+        out.append(f"**{c} vs {base}**: {pr}{warning}\n"
                    f"- rescued ({len(rescued)}, of which context-limit in {base}: {len(rescued_cl)}): {rescued}\n"
                    f"- lost ({len(lost)}): {[(i, eps[i].outcome) for i in lost]}")
     return "\n\n".join(out)
@@ -97,7 +119,7 @@ def plots(by_cond, out: Path):
                     color={"full_history": "C0", "drop_reasoning": "C1", "stage_compaction": "C2"}.get(c, "C3"))
     ax.axhline(256, ls="--", c="k", lw=0.8)
     ax.set_xlabel("round")
-    ax.set_ylabel("context (k tokens)")
+    ax.set_ylabel("action-call context (k tokens)")
     ax.legend(frameon=False)
     fig.tight_layout()
     fig.savefig(out / "context_vs_round.png", dpi=200)
@@ -108,10 +130,21 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("logs", nargs="+")
     ap.add_argument("--out", default="results")
+    ap.add_argument("--expected-episodes", type=int,
+                    help="For final results, require this many identical episode IDs in each of the three conditions.")
     a = ap.parse_args(argv)
+    if a.expected_episodes is not None and a.expected_episodes <= 0:
+        ap.error("--expected-episodes must be positive")
+    try:
+        by_cond = load(a.logs)
+        if not by_cond:
+            raise ValueError("No episodes found in the supplied logs")
+        if a.expected_episodes is not None:
+            require_complete(by_cond, a.expected_episodes)
+    except ValueError as exc:
+        ap.error(str(exc))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    by_cond = load(a.logs)
     parts = ["## Main results", main_table(by_cond), "## Paired comparisons", paired_table(by_cond),
              "## Shadow mode", shadow_table(by_cond)]
     if "full_history" in by_cond:

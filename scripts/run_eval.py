@@ -13,12 +13,14 @@ Real model behind an OpenAI-compatible server (Person C, later the BF16 runs):
 import argparse
 import os
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from stagecompact.context_policy import AssistantFormat, make_policy  # noqa: E402
 from stagecompact.loop import LoopConfig, run_condition  # noqa: E402
+from stagecompact.schema import read_episodes  # noqa: E402
 
 # Fallback only: the real prompt is prompts/pear_libero_system.txt (PEAR's system_prompt.md with the LIBERO
 # ENVIRONMENT section filled in and the {instruction} slot left for the task), used when the file exists.
@@ -33,6 +35,20 @@ RESPONSE FORMAT: End your response with exactly one fenced json block containing
 def rng(s: str):
     a, _, b = s.partition("-")
     return list(range(int(a), int(b or a) + 1))
+
+
+def check_shard(path: str, condition: str, expected: set[str], *, complete: bool) -> None:
+    counts = Counter()
+    if Path(path).exists():
+        for ep in read_episodes(path):
+            if ep.condition != condition:
+                raise ValueError(f"{path} contains {ep.condition}, expected {condition}")
+            counts[ep.episode_id] += 1
+    duplicates = sorted(eid for eid, n in counts.items() if n > 1)
+    extra = sorted(counts.keys() - expected)
+    missing = sorted(expected - counts.keys()) if complete else []
+    if duplicates or extra or missing:
+        raise ValueError(f"{path}: duplicate IDs={duplicates}, unexpected IDs={extra}, missing IDs={missing}")
 
 
 def main():
@@ -64,7 +80,22 @@ def main():
     ap.add_argument("--shard", default="0/1",
                     help="i/N: run every N-th episode starting at i, so N processes can share one vLLM server. "
                          "Give each shard its own --out file; the report reads them all.")
+    ap.add_argument("--require-complete-shard", action="store_true",
+                    help="Fail if the output has duplicate, unexpected, or missing episodes for this shard.")
     a = ap.parse_args()
+
+    episodes = [(t, i, a.seed) for t in rng(a.tasks) for i in rng(a.inits)]
+    if not episodes:
+        ap.error("--tasks and --inits must be nonempty ranges")
+    si, sn = map(int, a.shard.split("/"))
+    if not 0 <= si < sn:
+        ap.error("--shard must use 0 <= i < N")
+    episodes = episodes[si::sn]
+    expected = {f"{t}-{i}-{seed}" for t, i, seed in episodes}
+    if a.require_complete_shard:
+        check_shard(a.out, a.condition, expected, complete=False)
+    if not episodes:
+        return
 
     from stagecompact.libero_env import EnvConfig, LiberoLongEnv, ScriptedPickPlace, setup_libero_config
     setup_libero_config(a.libero_root)
@@ -104,10 +135,9 @@ def main():
     policy = make_policy(a.condition, fmt=AssistantFormat(mode=a.assistant_format))
     cfg = LoopConfig(context_limit=a.context_limit, fallback_budget=a.fallback_budget,
                      max_new_tokens=a.max_new_tokens, step_budget=a.step_budget, shadow=a.shadow)
-    episodes = [(t, i, a.seed) for t in rng(a.tasks) for i in rng(a.inits)]
-    si, sn = map(int, a.shard.split("/"))
-    episodes = episodes[si::sn]
     run_condition(make_env, client, policy, sys_prompt, episodes, a.out, cfg)
+    if a.require_complete_shard:
+        check_shard(a.out, a.condition, expected, complete=True)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,132 @@
+import json
+
+import pytest
+
+from scripts.run_eval import check_shard
+from stagecompact.actions import format_action
+from stagecompact.analysis.diagnose import diagnose_episode
+from stagecompact.analysis.report import load, main_table, require_complete
+from stagecompact.clients import Completion, MockClient
+from stagecompact.context_policy import StageCompaction
+from stagecompact.loop import LoopConfig, run_episode
+from stagecompact.schema import CONDITIONS, EpisodeRecord, RoundRecord, append_episode
+
+from .fake_env import FakeEnv, slow_controller
+
+
+def test_compaction_recomputes_room_after_a_long_action():
+    class Client:
+        limits = []
+
+        def chat(self, messages, purpose="act", max_tokens=None, **kwargs):
+            if purpose == "note":
+                return Completion("First object placed.", None, 9_800, 5)
+            self.limits.append(max_tokens)
+            action = format_action({"x": 2.0})
+            if len(self.limits) == 1:
+                return Completion(action, "r" * 20_000, 700, 5_000, 4_950)
+            if len(self.limits) == 2:
+                return Completion(action, "r" * 12_600, 6_000, 3_200, 3_150)
+            return Completion("end test", None, 4_500, 2)
+
+    client = Client()
+    ep = run_episode(FakeEnv(targets=((0.06, 0, 0), (0, 1, 0))), client, StageCompaction(), "SYS", 0, 0,
+                     LoopConfig(context_limit=10_000, max_new_tokens=9_500, fallback_budget=9_900))
+    assert ep.n_compactions == 1
+    assert len(client.limits) == 3
+    assert client.limits[2] > client.limits[1]
+    assert ep.outcome == "unparseable"
+
+
+@pytest.mark.parametrize("note,status", [
+    (Completion("", "unfinished reasoning", 1_000, 50, finish_reason="length"), "truncated"),
+    (Completion(" ", None, 1_000, 1), "invalid"),
+    (ValueError("maximum context length exceeded"), "context_limit"),
+])
+def test_bad_note_keeps_history_and_episode_continues(note, status):
+    class Client(MockClient):
+        just_attempted_note = False
+        saw_preserved_history = False
+
+        def chat(self, messages, purpose="act", **kwargs):
+            if purpose == "note":
+                self.just_attempted_note = True
+                if isinstance(note, Exception):
+                    raise note
+                return note
+            if self.just_attempted_note:
+                # Before the first boundary, multiple rounds were needed to reach the first object.
+                assert len([m for m in messages if m["role"] == "assistant"]) >= 2
+                self.saw_preserved_history = True
+                self.just_attempted_note = False
+            return super().chat(messages, purpose=purpose, **kwargs)
+
+    env = FakeEnv()
+    client = Client(controller=slow_controller(env), reasoning_tokens_mean=100, reasoning_tokens_sd=0)
+    policy = StageCompaction()
+    ep = run_episode(env, client, policy, "SYS", 0, 0, LoopConfig(context_limit=100_000))
+    assert ep.success and ep.n_compactions == 0 and ep.notes == []
+    assert client.saw_preserved_history
+    assert [c.status for c in ep.auxiliary_calls] == [status]
+    assert ep.rounds[-1].stage_idx == 1
+
+
+def test_shadow_plan_is_blind_and_usage_includes_terminal_judgment():
+    class Client(MockClient):
+        def chat(self, messages, purpose="act", **kwargs):
+            if purpose == "shadow_plan":
+                prompt = json.dumps(messages)
+                assert "Stages of this task:" not in prompt
+                assert FakeEnv.instruction in prompt
+            if purpose == "note":
+                return Completion("Object placed in basket.", None, 25_000, 8, cached_tokens=24_500)
+            return super().chat(messages, purpose=purpose, **kwargs)
+
+    env = FakeEnv()
+    client = Client(controller=slow_controller(env), reasoning_tokens_mean=100, reasoning_tokens_sd=0,
+                    judge=lambda i: env.sat[i], flip_prob=0.0)
+    ep = run_episode(env, client, StageCompaction(), "SYS", 0, 0, LoopConfig(context_limit=100_000, shadow=True))
+    assert ep.success and ep.rounds[-1].shadow_truth is True and ep.rounds[-1].shadow_done is True
+    assert ep.meta["note_reprocessed"] == 500
+    assert ep.peak_context == 25_008
+    assert ep.total_generated == sum(c.completion_tokens for c in [*ep.rounds, *ep.auxiliary_calls])
+    assert ep.total_reprocessed == sum(c.reprocessed_tokens for c in [*ep.rounds, *ep.auxiliary_calls])
+    assert EpisodeRecord.from_dict(json.loads(ep.to_json())) == ep
+
+
+@pytest.mark.parametrize("has_goal_ids", [True, False])
+def test_progress_after_switching_goals(has_goal_ids):
+    ep = EpisodeRecord("0-0-0", "full_history", 0, "task", 0, 0, outcome="context_limit")
+    for t in range(1, 25):
+        ep.rounds.append(RoundRecord(
+            t, 100, 100, progress=0.05 if t == 1 else 1.2 - (t - 2) * 0.04,
+            progress_goal=(("first" if t == 1 else "second") if has_goal_ids else None),
+            predicates={"first": t >= 2, "second": False}, ee_pos=[0.01 * t, 0, 0], action={"x": t}))
+    assert diagnose_episode(ep).label == "progressing"
+
+
+def test_final_report_and_shards_reject_incomplete_or_duplicate_ids(tmp_path):
+    paths = []
+    for c in CONDITIONS:
+        path = tmp_path / f"{c}.jsonl"
+        paths.append(path)
+        append_episode(path, EpisodeRecord("0-0-0", c, 0, "task", 0, 0))
+    complete = load(paths)
+    require_complete(complete, 1)
+    assert len({line.count("|") for line in main_table(complete).splitlines()}) == 1
+    with pytest.raises(ValueError, match="expected 2 episodes"):
+        require_complete(complete, 2)
+    with pytest.raises(ValueError, match="missing IDs"):
+        check_shard(paths[0], CONDITIONS[0], {"0-0-0", "0-1-0"}, complete=True)
+    complete["stage_compaction"]["0-0-0"].meta["shadow"] = True
+    with pytest.raises(ValueError, match="shadow diagnostics"):
+        require_complete(complete, 1)
+    ep = complete["drop_reasoning"].pop("0-0-0")
+    complete["drop_reasoning"]["0-1-0"] = ep
+    with pytest.raises(ValueError, match="IDs differ"):
+        require_complete(complete, 1)
+    append_episode(paths[0], complete["full_history"]["0-0-0"])
+    with pytest.raises(ValueError, match="Duplicate episode ID"):
+        load(paths)
+    with pytest.raises(ValueError, match="duplicate IDs"):
+        check_shard(paths[0], CONDITIONS[0], {"0-0-0"}, complete=True)

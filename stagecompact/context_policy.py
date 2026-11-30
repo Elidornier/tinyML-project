@@ -174,8 +174,12 @@ class ContextPolicy:
     def _obs_user(self, obs: Observation) -> Segment:
         return Segment("user", obs.content(), obs.est_tokens(), _h("o", obs.t, obs.state_text, len(obs.images)))
 
+    def initial_segments(self) -> list[Segment]:
+        """Task and initial observation, without stage guidance."""
+        return self._head() + [self._first_user(self.first_obs)]
+
     def segments(self) -> list[Segment]:
-        segs = self._head() + [self._first_user(self.first_obs)]
+        segs = self.initial_segments()
         for r in self.rounds:
             segs.append(self._assistant(r, self.keep_reasoning))
             segs.append(self._obs_user(r.obs_after))
@@ -270,11 +274,11 @@ class StageCompaction(ContextPolicy):
             segs.append(self._obs_user(r.obs_after))
         return segs
 
+    def note_prompt(self, stage: Stage) -> str:
+        return NOTE_PROMPT.format(k=stage.idx + 1, text=stage.text, words=self.note_words)
+
     def note_request(self, stage: Stage) -> list[dict]:
-        msgs = self.messages()
-        msgs.append({"role": "user", "content": NOTE_PROMPT.format(
-            k=stage.idx + 1, text=stage.text, words=self.note_words)})
-        return msgs
+        return self.messages() + [{"role": "user", "content": self.note_prompt(stage)}]
 
     def compact(self, notes, done, current) -> bool:
         """Call after record_round() of the round that finished a stage."""

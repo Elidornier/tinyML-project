@@ -21,8 +21,7 @@ WORKERS=${WORKERS:-4}
 
 mkdir -p logs/slurm
 for c in $CONDITIONS; do
-  SHADOW=""; [ "$c" = stage_compaction ] && SHADOW=1
-  CONDITION=$c EFFORT=$EFFORT TASKS=0-9 INITS=$INIT SEED=0 WORKERS=$WORKERS SHADOW=$SHADOW \
+  CONDITION=$c EFFORT=$EFFORT TASKS=0-9 INITS=$INIT SEED=0 WORKERS=$WORKERS SHADOW=0 \
   RUN_NAME=${c}_${EFFORT}_init${INIT} \
     sbatch -p "$PARTITION" --gres="$GRES" -J "pear-$c-i$INIT" cluster/orcd/serve_eval.sbatch
 done

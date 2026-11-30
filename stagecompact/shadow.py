@@ -36,7 +36,7 @@ def parse_plan(text: str) -> list[str]:
 
 
 def parse_judge(text: str) -> Optional[bool]:
-    m = re.search(r"\b(yes|no)\b", text.strip().lower())
+    m = re.fullmatch(r"(yes|no)[.!]?", text.strip().lower())
     return None if not m else m.group(1) == "yes"
 
 

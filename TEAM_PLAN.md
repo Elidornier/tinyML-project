@@ -22,10 +22,11 @@ directory everyone can read (then everyone sets `WORK_DIR` in `cluster/orcd/env.
 `bash cluster/orcd/setup.sh` themselves (it's mostly download time). Then everyone runs `check_node.sbatch` once.
 
 ### Gates (who says go)
-- **Gate 1 → full history + drop reasoning.** Person 2's `CHECK` fixes are pushed, and Person 1 has one low-effort dev
-  episode on ORCD with parsed actions and high `cached_tokens`. Person 1 posts "gate 1 open".
-- **Gate 2 → stage compaction.** Person 3 confirms the oracle and pose executor, and Person 1 has one low-effort
-  `stage_compaction` dev episode that compacts at least once. Person 1 posts "gate 2 open".
+- **Gate 1 → full history + drop reasoning.** Person 3 validates the pose executor in LIBERO. Person 1 verifies
+  reasoning preservation, parsed actions and `cached_tokens` on ORCD. Run a small xhigh BF16 pilot across several
+  tasks to estimate time and memory before settling on the worker count. Person 1 posts "gate 1 open".
+- **Gate 2 → stage compaction.** Person 3 confirms the oracle, and the xhigh BF16 pilot compacts at least once
+  with a usable note and continues to the next action. Person 1 posts "gate 2 open".
 
 ---
 
@@ -38,7 +39,8 @@ Together that's 40 paired episodes per condition, all with seed 0.
 |---|---|---|---|---|
 | `<init>` | 0 | 1 | 2 | 3 |
 
-From the repo root on ORCD, after `git pull`:
+From the repo root on ORCD, use the same agreed commit, model revision and serving settings. Use fresh log
+directories for a new configuration. Resume only with the same configuration and worker count.
 
 ```bash
 # after gate 1
@@ -64,8 +66,11 @@ git add logs/*_init<init>/episodes.shard*.jsonl && git commit -m "runs: init <in
 Results for the report (anyone, once all four have pushed):
 
 ```bash
-python -m stagecompact.analysis.report logs/*_xhigh_init*/episodes.shard*.jsonl --out results/
+python -m stagecompact.analysis.report logs/*_xhigh_init*/episodes.shard*.jsonl --expected-episodes 40 --out results/
 ```
+
+Final timing runs have shadow mode disabled. Run shadow planning and judging separately as described in
+`cluster/orcd/README.md`. Progress notes remain part of the stage compaction timing and token totals.
 
 ---
 
