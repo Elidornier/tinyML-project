@@ -2,11 +2,11 @@
 # Submit one person's share of the final runs: all 10 LIBERO-Long tasks at ONE initial state,
 # one SLURM job per condition (10 episodes each). Four people x inits 0-3 = 40 paired episodes.
 #
-#   PARTITION=<partition> bash cluster/orcd/submit_share.sh <init> [conditions...]
+#   bash cluster/orcd/submit_share.sh <init> [conditions...]
 #
 # Examples:
-#   PARTITION=mit_normal_gpu bash cluster/orcd/submit_share.sh 2 full_history drop_reasoning   # after gate 1
-#   PARTITION=mit_normal_gpu bash cluster/orcd/submit_share.sh 2 stage_compaction             # after gate 2
+#   bash cluster/orcd/submit_share.sh 2 full_history drop_reasoning   # after gate 1
+#   bash cluster/orcd/submit_share.sh 2 stage_compaction             # after gate 2
 #
 # Run from the repo root. Get the partition and GPU names from:  sinfo -o "%P %G %l %a" | grep -i gpu
 set -euo pipefail
@@ -14,7 +14,7 @@ set -euo pipefail
 INIT=${1:?usage: submit_share.sh <init 0-3> [conditions...]}
 shift
 CONDITIONS=${*:-full_history drop_reasoning stage_compaction}
-PARTITION=${PARTITION:?set PARTITION (see sinfo)}
+PARTITION=${PARTITION:-mit_normal_gpu}   # ORCD: 6 h limit; mit_preemptable is the fallback
 GRES=${GRES:-gpu:h200:1}            # e.g. gpu:h100:1, gpu:b200:1
 EFFORT=${EFFORT:-xhigh}
 WORKERS=${WORKERS:-4}

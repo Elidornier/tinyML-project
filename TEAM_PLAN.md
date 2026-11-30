@@ -44,11 +44,11 @@ directories for a new configuration. Resume only with the same configuration and
 
 ```bash
 # after gate 1
-PARTITION=<partition> GRES=gpu:h200:1 bash cluster/orcd/submit_share.sh <init> full_history drop_reasoning
+bash cluster/orcd/submit_share.sh <init> full_history drop_reasoning
 ```
 ```bash
 # after gate 2
-PARTITION=<partition> GRES=gpu:h200:1 bash cluster/orcd/submit_share.sh <init> stage_compaction
+bash cluster/orcd/submit_share.sh <init> stage_compaction
 ```
 
 That is three one-GPU jobs per person, each running 10 episodes, 4 at a time. They take a few hours each; the
@@ -91,10 +91,12 @@ Final timing runs have shadow mode disabled. Run shadow planning and judging sep
   **The executor is now PEAR's own `MotionController` (`stagecompact/pear_controller.py`). It has not been run in the
   simulator yet: rerun notebook A section 2 before gate 2.**
 - [ ] [P3] The oracle's per-predicate checks agree with `_check_success` on demo replays.
-- [ ] [P1] `cached_tokens` is reported and high (>90%) within a stage, which checks our prefix-cache accounting.
-- [ ] [P1] **New, before gate 1:** run `python scripts/check_server_prompt.py --base-url ... --model qwen3_8_27b` on the
+- [x] [P1] `cached_tokens` is reported and high (>90%) within a stage, which checks our prefix-cache accounting.
+  Probe on an H200: a follow-up turn has 96.1% of the previous prompt + output cached (see *Findings*, 2026-11-30).
+  Still to see on real episodes: the gate check reports it per episode.
+- [x] [P1] **New, before gate 1:** run `python scripts/check_server_prompt.py --base-url ... --model qwen3_8_27b` on the
   live server. It checks that vLLM passes `reasoning_content` on past assistant turns into the template. If it prints
-  PROBLEM, full history is silently drop reasoning.
+  PROBLEM, full history is silently drop reasoning. **OK on ORCD: +2001 tokens, KEPT** (`probe.sbatch` runs it).
 
 ## Risks found while building
 1. **The 4-bit checkpoint is not the LIBERO-only model.** `Qwen3.8-27B-PEAR-NVFP4` is the *final* PEAR model.
@@ -147,3 +149,39 @@ Person 1's dev runs will show how many rounds real episodes take.
 - `libero_env.py` was rewritten around PEAR's controller without a simulator on hand (see the P3 item above).
 - `ScriptedPickPlace` (mock runs only) now converts its deltas to the base frame; also untested in the simulator.
 - Notebook B still says 256×256 and `IMG_TOK = 256`; use 512 and 258 if you rerun it.
+
+### 2026-11-30, Person 1 (ORCD). Install under `/home/jxl26/orcd/pool/pear`; probe job 31114511
+
+**Cluster**
+- Partition `mit_normal_gpu` (6 h limit, not preempted), GPU `gpu:h200:1`. These are now the defaults of
+  `submit_share.sh` and `dev_runs.sh`. Fallback: `mit_preemptable` (2 days, preemptible; our runs resume).
+- Node check: H200 141 GB, driver 595.112 (CUDA 13.2), vLLM 0.28.0, torch 2.13.0+cu130. LIBERO task 0 loads, its
+  two stages read right, both cameras render.
+- There is a per-user CPU cap on `mit_normal_gpu` (a second job waited with `QOSMaxCpuPerUserLimit` while one 32-core
+  eval job ran). Expect your three Phase 2 jobs to run one after another, not side by side.
+
+**Setup fixes (all in `cluster/orcd/`; a fresh `setup.sh` gets them)**
+- PEAR's `libero_run` target needs a GPU and also builds the training env; `setup.sh` now installs `server` + `libero`.
+- `vllm serve` rejects two of PEAR's server flags (`--prefix-cache-retention-interval`, `--no-enable-extensible-kv-cache`;
+  they belong to PEAR's launcher). Left out; caching still works (below).
+- vLLM's FlashInfer sampler compiles a kernel at first start. It needs PEAR's `scripts/gpu_process_variables.sh`
+  (CUDA toolkit from the server env) and gcc 12's `libstdc++` on `LD_LIBRARY_PATH`. `env.sh` does both.
+
+**Server probe** (`cluster/orcd/probe.sbatch`, max length 260,096, text only)
+
+| | |
+|---|---|
+| Past reasoning reaches the prompt (`check_server_prompt.py`) | OK: +2001 tokens via `reasoning_content` |
+| Model load (every job start) | 650 s |
+| GPU memory with the server up | 130 GB of 141 GB |
+| KV cache | 1,204,290 tokens = 4.63 contexts of 260,096: 4 workers fit even if all hit the limit |
+| Prefill, cold | 11.5k tok/s at 9k tokens, 10.5k at 37k, 7.7k at 146k |
+| Prefill, warm repeat | 93.4% / 98.2% / 99.6% cached (0.09–0.39 s) |
+| Decode | 66.3 tok/s for 1 stream; 62.9 each, 215 total for 4 streams |
+| Follow-up turn (reasoning written back as the loop does) | 96.1% of the previous prompt + output cached |
+
+**Rough time per final-run job, for Person 4's estimate (replace with the pilot's numbers once they're in):** at
+xhigh (~3,200 generated tokens a round) and ~54 tok/s per stream with 4 workers, a round takes about a minute, so a
+40-round episode is ~40 min. 10 episodes on 4 workers is 3 waves: ~2–2.5 h per job plus the 11-minute load, so about
+2.5 GPU-hours per condition and ~7.5 per person. Episodes over ~110 rounds would not finish a wave inside the 6 h limit;
+the job then needs a resubmit (it resumes).
