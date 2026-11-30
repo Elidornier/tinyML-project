@@ -1,20 +1,26 @@
 """Parse PEAR-style responses: reasoning, then exactly one ```json action block at the end.
 
 PEAR's action format (paper, Sec. on action space): {"<part>": {"<quantity>": <change>, ...}, ...}
-with *deltas* in centimetres and radians; 0 leaves a quantity unchanged. The exact LIBERO
-part/key names were not in the public docs we could read, so the key map below is a guess
-that must be checked against PEAR's LIBERO system prompt (Step 1). Everything downstream
-uses the normalized EEDelta, so only ACTION_KEYS needs to change.
+with *deltas* in centimetres and radians; 0 leaves a quantity unchanged.
+
+Confirmed against PEAR's LIBERO harness (pear/envs/libero/controller.py, MotionController.SCHEMA,
+and pear/agent_loop/protocol.py): the action must give exactly the parts and quantities of
+SCHEMA as finite numbers, otherwise PEAR ends the episode as a parse failure. The pose is the
+tool point in the robot's *base* frame; a positive gripper width change opens, a negative one
+closes, 0 holds.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import sys
 from dataclasses import dataclass
 from typing import Optional
 
-JSON_BLOCK = re.compile(r"```json\s*(.*?)```", re.S)
+JSON_BLOCK = re.compile(r"```json\s*(\{.*?\})\s*```", re.S)   # PEAR's JsonBlockProtocol.JSON_BLOCK_PATTERN
+# PEAR's LIBERO schema (MotionController.SCHEMA): what an action must set, per part
+SCHEMA = {"arm": ("x", "y", "z", "roll", "pitch", "yaw"), "gripper": ("width",)}
 THINK = re.compile(r"<think>(.*?)</think>", re.S)
 
 # normalized name -> accepted spellings (lower-case)
@@ -86,8 +92,26 @@ def _get(d: dict, names) -> float:
     return 0.0
 
 
-def to_delta(action: dict) -> Optional[EEDelta]:
-    """Map {"arm": {...}, "gripper": {...}} (or a flat dict) to an EEDelta in SI units."""
+def check_action(action, schema: dict = SCHEMA) -> Optional[str]:
+    """PEAR's JsonBlockProtocol.check_action: None if valid, else the reason. The action must map
+    exactly the schema's parts to exactly their quantities, each a finite number (a bool is not one)."""
+    if not isinstance(action, dict) or set(action) != set(schema):
+        return f"the json block must map exactly the parts {', '.join(schema)} to their quantities"
+    for part, quantities in action.items():
+        if not isinstance(quantities, dict) or set(quantities) != set(schema[part]):
+            return f"{part!r} must give exactly its quantities {', '.join(schema[part])}"
+        for name, value in quantities.items():
+            if type(value) not in (int, float) or not abs(value) <= sys.float_info.max:
+                return f"{part}.{name} must be a finite number"
+    return None
+
+
+def to_delta(action: dict, strict: bool = True) -> Optional[EEDelta]:
+    """Map {"arm": {...}, "gripper": {...}} to an EEDelta in SI units.
+    strict (default, as PEAR): an action that is not exactly SCHEMA gives None (a parse failure).
+    strict=False keeps the old lenient mapping (alternate spellings, flat dicts, missing keys = 0)."""
+    if strict and check_action(action) is not None:
+        return None
     arm: dict = {}
     grip: dict = {}
     for k, v in action.items():
@@ -114,5 +138,6 @@ def to_delta(action: dict) -> Optional[EEDelta]:
 
 def format_action(delta_cm: dict, grip: float = 0.0) -> str:
     """Render an action the way the model should write it (used by the mock client)."""
-    body = {"arm": {k: round(v, 2) for k, v in delta_cm.items()}, "gripper": {"width": grip}}
+    arm = {q: round(float(delta_cm.get(q, 0.0)), 2) for q in SCHEMA["arm"]}   # every quantity, as PEAR requires
+    body = {"arm": arm, "gripper": {"width": grip}}
     return "```json\n" + json.dumps(body) + "\n```"

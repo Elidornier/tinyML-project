@@ -52,20 +52,25 @@ class OpenAIClient:
     """Thin wrapper over the `openai` SDK. Example (vLLM on Colab):
         OpenAIClient(base_url="http://localhost:8000/v1", model="qwen3_8_27b",
                      chat_template_kwargs={"reasoning_effort": "low"})
-    The name of the effort kwarg in PEAR's chat template must be confirmed (Step 1).
+    Confirmed on PEAR's chat template: the kwarg is `reasoning_effort`, values xhigh (default) | medium | low.
+    Defaults follow PEAR's own client and server config (pear/deploy/station/agent_loop/clients/vllm.py,
+    pear/models/qwen3_5/deploy.yaml): temperature 1, top_p 0.95, top_k -1 (all tokens), repetition_penalty 1,
+    and chat_template_kwargs enable_thinking=True, preserve_thinking=True.
     """
 
+    # what PEAR's client always sends; preserve_thinking keeps past reasoning_content in the rendered prompt
+    TEMPLATE_KWARGS = {"enable_thinking": True, "preserve_thinking": True}
+
     def __init__(self, base_url: str, model: str, api_key: str = "EMPTY",
-                 temperature: float = 1.0, top_p: float = 0.95, top_k: int = 20,
+                 temperature: float = 1.0, top_p: float = 0.95, top_k: int = -1,
                  max_tokens: int = 32768, chat_template_kwargs: Optional[dict] = None,
                  timeout: float = 3600.0, extra_body: Optional[dict] = None):
         from openai import OpenAI
         self.client = OpenAI(base_url=base_url, api_key=api_key, timeout=timeout)
         self.model = model
         self.sampling = dict(temperature=temperature, top_p=top_p)
-        self.extra_body = {"top_k": top_k, **(extra_body or {})}
-        if chat_template_kwargs:
-            self.extra_body["chat_template_kwargs"] = chat_template_kwargs
+        self.extra_body = {"top_k": top_k, "repetition_penalty": 1.0, **(extra_body or {})}
+        self.extra_body["chat_template_kwargs"] = {**self.TEMPLATE_KWARGS, **(chat_template_kwargs or {})}
         self.max_tokens = max_tokens
 
     def chat(self, messages: list[dict], purpose: str = "act", max_tokens: Optional[int] = None,
@@ -104,7 +109,7 @@ class MockClient:
     controller: Callable[..., tuple[dict, float]]
     reasoning_tokens_mean: int = 3200       # xhigh ~3.2k/round; low ~0.86k (PEAR paper)
     reasoning_tokens_sd: int = 800
-    image_tokens: int = 256
+    image_tokens: int = 258
     stuck_prob: float = 0.0
     judge: Optional[Callable[[int], bool]] = None
     flip_prob: float = 0.1

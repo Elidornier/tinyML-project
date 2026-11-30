@@ -29,7 +29,7 @@ Final runs. Submit all three at once, with the same episodes and seeds:
 
 ```bash
 for c in full_history drop_reasoning stage_compaction; do
-  CONDITION=$c EFFORT=xhigh TASKS=0-9 INITS=0-3 WORKERS=4 SHADOW=$([ $c = stage_compaction ] && echo 1) \
+  CONDITION=$c EFFORT=xhigh TASKS=0-9 INITS=0-3 WORKERS=4 SHADOW=0 \
     sbatch -p <partition> --gres=gpu:h200:1 cluster/orcd/serve_eval.sbatch
 done
 ```
@@ -38,7 +38,16 @@ Jobs pick up where they stopped. If one is preempted or hits the time limit, sub
 finished episodes are skipped. Report:
 
 ```bash
-python -m stagecompact.analysis.report logs/*_xhigh_init*/episodes.shard*.jsonl --out results/
+python -m stagecompact.analysis.report logs/*_xhigh_init*/episodes.shard*.jsonl --expected-episodes 40 --out results/
+```
+
+Use a separate job for shadow planning and judging. For example, run a small diagnostic sample and inspect its
+report separately from the final timing results:
+
+```bash
+CONDITION=stage_compaction EFFORT=xhigh TASKS=0-2 INITS=0 WORKERS=1 SHADOW=1 \
+  sbatch -p <partition> --gres=gpu:h200:1 cluster/orcd/serve_eval.sbatch
+python -m stagecompact.analysis.report logs/shadow_stage_compaction_xhigh_trial0/episodes.shard*.jsonl --out results/shadow/
 ```
 
 The gres names (`gpu:h200:1`) and partition names differ between clusters, so take them from `sinfo`.

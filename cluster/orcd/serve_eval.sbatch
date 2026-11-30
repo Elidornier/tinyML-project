@@ -18,15 +18,23 @@ source "$(dirname "$0")/env.sh" 2>/dev/null || source cluster/orcd/env.sh
 
 CONDITION=${CONDITION:?set CONDITION=full_history|drop_reasoning|stage_compaction}
 EFFORT=${EFFORT:-xhigh}
-EFFORT_KEY=${EFFORT_KEY:-reasoning_effort}        # CHECK (Person B): PEAR's chat-template kwarg
+EFFORT_KEY=${EFFORT_KEY:-reasoning_effort}        # confirmed on PEAR's chat template (xhigh | medium | low)
 TASKS=${TASKS:-0-9}
 INITS=${INITS:-0-3}
 SEED=${SEED:-0}
 WORKERS=${WORKERS:-4}
-MAX_LEN=${MAX_LEN:-262144}
+MAX_LEN=${MAX_LEN:-260096}                        # PEAR's max_model_len (4096 prompt + 256000 response tokens)
 MAX_NEW=${MAX_NEW:-32768}
-SHADOW=${SHADOW:-}                                # set SHADOW=1 to also record shadow-mode judgements
-RUN_NAME=${RUN_NAME:-${CONDITION}_${EFFORT}_init${INITS}}
+SHADOW=${SHADOW:-0}                               # set SHADOW=1 for a separate diagnostic run
+if [[ "$SHADOW" == 1 ]]; then
+  RUN_NAME=${RUN_NAME:-shadow_${CONDITION}_${EFFORT}_trial${INITS}}
+else
+  RUN_NAME=${RUN_NAME:-${CONDITION}_${EFFORT}_init${INITS}}
+fi
+if [[ ! "$WORKERS" =~ ^[1-9][0-9]*$ ]]; then
+  echo "WORKERS must be a positive integer" >&2
+  exit 1
+fi
 SYSTEM_PROMPT=${SYSTEM_PROMPT:-$REPO/prompts/pear_libero_system.txt}
 PORT=${PORT:-$((8000 + RANDOM % 1000))}
 OUT_DIR=$REPO/logs/$RUN_NAME
@@ -58,16 +66,30 @@ nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv
 eval "$EVAL_ACTIVATE"
 cd "$REPO"
 SP_ARG=""; [ -f "$SYSTEM_PROMPT" ] && SP_ARG="--system-prompt-file $SYSTEM_PROMPT" || echo "WARNING: $SYSTEM_PROMPT missing, using placeholder prompt"
-SH_ARG=""; [ -n "$SHADOW" ] && SH_ARG="--shadow"
+SH_ARG=""; [ "$SHADOW" = 1 ] && SH_ARG="--shadow"
+worker_pids=()
 for ((w = 0; w < WORKERS; w++)); do
   python scripts/run_eval.py --condition "$CONDITION" --client openai \
     --base-url "http://localhost:$PORT/v1" --model qwen3_8_27b \
     --effort "$EFFORT" --effort-key "$EFFORT_KEY" $SP_ARG $SH_ARG \
     --tasks "$TASKS" --inits "$INITS" --seed "$SEED" \
     --context-limit "$MAX_LEN" --fallback-budget $((MAX_LEN * 25 / 32)) --max-new-tokens "$MAX_NEW" \
-    --libero-root "$LIBERO_ROOT" --shard "$w/$WORKERS" \
+    --libero-root "$LIBERO_ROOT" --shard "$w/$WORKERS" --require-complete-shard \
     --out "$OUT_DIR/episodes.shard$w.jsonl" > "$OUT_DIR/worker$w.log" 2>&1 &
+  worker_pids+=("$!")
 done
-wait $(jobs -p | grep -v "^$SERVER_PID$") || true
-echo "done: $(cat $OUT_DIR/episodes.shard*.jsonl 2>/dev/null | wc -l) episodes in $OUT_DIR"
+failed=0
+for w in "${!worker_pids[@]}"; do
+  if wait "${worker_pids[$w]}"; then
+    continue
+  else
+    status=$?
+    echo "Worker $w exited with status $status. See $OUT_DIR/worker$w.log" >&2
+    failed=1
+  fi
+done
+if [[ "$failed" == 1 ]]; then
+  exit 1
+fi
+echo "All $WORKERS workers finished and verified their episode logs in $OUT_DIR"
 grep -h "prompt_tokens\|Throughput" "$OUT_DIR/vllm_$SLURM_JOB_ID.log" | tail -5 || true

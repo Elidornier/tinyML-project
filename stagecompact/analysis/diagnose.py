@@ -56,11 +56,22 @@ def _canon(a: Optional[dict], ndigits: int = 1) -> str:
 
 
 def _improving(R, window: int, eps: float) -> Optional[bool]:
-    """Did distance-to-go reach a new minimum (by > eps) inside the last `window` rounds?"""
-    prog = [r.progress for r in R if r.progress is not None]
-    if len(prog) <= window:
+    """Did distance improve within the current uninterrupted goal?"""
+    if not R or R[-1].progress is None:
         return None
-    return min(prog[-window:]) < min(prog[:-window]) - eps
+    last = R[-1]
+    prog = []
+    for r in reversed(R):
+        # Old logs lack a goal ID, so use unchanged predicate state as a conservative proxy.
+        same_goal = (r.progress_goal == last.progress_goal if last.progress_goal is not None
+                     else r.progress_goal is None and r.predicates == last.predicates)
+        if r.progress is None or not same_goal:
+            break
+        prog.append(r.progress)
+    if len(prog) < 2:
+        return None
+    recent = min(window, len(prog) - 1)
+    return min(prog[:recent]) < min(prog[recent:]) - eps
 
 
 def diagnose_episode(ep: EpisodeRecord, window: int = 6, stall_frac: float = 0.3,
