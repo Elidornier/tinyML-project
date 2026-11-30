@@ -6,7 +6,12 @@ export REPO=${REPO:-$HOME/tinyML-project}                         # this project
 export HF_HOME=${HF_HOME:-$WORK_DIR/hf}
 
 # The environments PEAR's installer makes (uv virtualenvs): vLLM, and LIBERO + robosuite + our dependencies.
-export SERVER_ACTIVATE=${SERVER_ACTIVATE:-"source $WORK_DIR/envs/server/bin/activate"}
+# The server also gets PEAR's GPU-process variables, as PEAR's own launches do: CUDA_HOME and nvcc from the CUDA
+# toolkit inside the server env (FlashInfer compiles its sampling kernel at the first start and fails without them),
+# and JIT caches on the node's local disk (LOCAL_DIR), so concurrent jobs don't race on one shared cache.
+export LOCAL_DIR=${LOCAL_DIR:-/tmp/$USER/pear_local}
+export SERVER_ACTIVATE=${SERVER_ACTIVATE:-"source $WORK_DIR/envs/server/bin/activate && mkdir -p $LOCAL_DIR && \
+source $WORK_DIR/pear/scripts/gpu_process_variables.sh $WORK_DIR/envs/server"}
 export EVAL_ACTIVATE=${EVAL_ACTIVATE:-"source $WORK_DIR/envs/libero/bin/activate"}
 
 export LIBERO_ROOT=${LIBERO_ROOT:-$WORK_DIR/src/LIBERO}   # PEAR's LIBERO checkout (holds libero/libero)
