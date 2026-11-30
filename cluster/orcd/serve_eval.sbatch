@@ -47,7 +47,7 @@ mkdir -p "$OUT_DIR" "$REPO/logs/slurm"
 # If you use it, set PORT to whatever port that script serves on (8000 per its README).
 SERVER_CMD=${SERVER_CMD:-"vllm serve $MODEL_DIR --served-model-name qwen3_8_27b --port $PORT \
   --max-model-len $MAX_LEN --enable-prefix-caching --enable-prompt-tokens-details \
-  --gpu-memory-utilization 0.92 --max-num-seqs $((WORKERS * 2)) --limit-mm-per-prompt '{\"image\": 1024}'"}
+  --gpu-memory-utilization 0.92 --max-num-seqs $((WORKERS * 2)) --limit-mm-per-prompt '{\"image\": 1024}' $PEAR_SERVER_ARGS"}
 
 ( eval "$SERVER_ACTIVATE"; eval "$SERVER_CMD" ) > "$OUT_DIR/vllm_$SLURM_JOB_ID.log" 2>&1 &
 SERVER_PID=$!

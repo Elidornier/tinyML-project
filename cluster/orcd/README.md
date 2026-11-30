@@ -21,8 +21,11 @@ sinfo -o "%P %G %l %a" | grep -i gpu             # which partitions / GPU types 
 mkdir -p logs/slurm && sbatch -p <partition> --gres=gpu:h200:1 cluster/orcd/check_node.sbatch
 ```
 ```bash
-CONDITION=full_history EFFORT=low TASKS=0 INITS=0-1 WORKERS=2 MAX_LEN=65536 RUN_NAME=dev_full \
-  sbatch -p <partition> --gres=gpu:h200:1 cluster/orcd/serve_eval.sbatch
+sbatch -p <partition> --gres=gpu:h200:1 cluster/orcd/probe.sbatch   # speeds + cached_tokens; paste its summary into TEAM_PLAN.md
+```
+```bash
+PARTITION=<partition> bash cluster/orcd/dev_runs.sh                 # xhigh pilot, tasks 0-3: full_history + stage_compaction
+python -m stagecompact.analysis.gate logs/dev_*/episodes.shard*.jsonl   # when they finish: gate 1 / gate 2 PASS or FAIL
 ```
 
 Final runs. Submit all three at once, with the same episodes and seeds:

@@ -276,3 +276,41 @@ def test_diagnose_stuck_vs_progressing():
     assert d["0-0-1"] == "progressing", d
     s = summarize(diagnose_all([stuck, prog]))
     assert s["stuck"] == 1 and s["progressing"] == 1
+
+
+# ---------------------------------------------------------------- Person 1 gate check
+
+class _CachingClient:
+    """MockClient plus a server-style `cached_tokens`: the previous action call's prompt + output is cached."""
+
+    def __init__(self, inner):
+        self.inner, self.prev = inner, 0
+
+    def reset(self, seed=None):
+        self.inner.reset(seed)
+        self.prev = 0
+
+    def chat(self, messages, purpose="act", **kw):
+        c = self.inner.chat(messages, purpose=purpose, **kw)
+        if purpose == "act":
+            c.cached_tokens = min(self.prev, c.prompt_tokens - 1)
+            self.prev = c.prompt_tokens + c.completion_tokens
+        return c
+
+
+def test_gate_check(tmp_path, capsys):
+    from stagecompact.analysis.gate import main as gate_main
+    cfg = LoopConfig(context_limit=10**6, step_budget=10_000)
+    good, bad = tmp_path / "good.jsonl", tmp_path / "bad.jsonl"
+    for pol in (FullHistory(), StageCompaction()):
+        env = FakeEnv()
+        run_condition(lambda _t, env=env: env, _CachingClient(_client(env)), pol, SYS, [(0, 0, 0)], str(good), cfg,
+                      verbose=False)
+    env = FakeEnv()
+    run_condition(lambda _t: env, _client(env), FullHistory(), SYS, [(0, 0, 0)], str(bad), cfg, verbose=False)
+
+    assert gate_main([str(good)]) == 0
+    out = capsys.readouterr().out
+    assert "Gate 1: PASS" in out and "Gate 2: PASS" in out
+    assert gate_main([str(bad)]) == 1
+    assert "no server-reported cached_tokens" in capsys.readouterr().out
