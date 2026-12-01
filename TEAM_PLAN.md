@@ -184,7 +184,29 @@ Person 1's dev runs will show how many rounds real episodes take.
 xhigh (~3,200 generated tokens a round) and ~54 tok/s per stream with 4 workers, a round takes about a minute, so a
 40-round episode is ~40 min. 10 episodes on 4 workers is 3 waves: ~2–2.5 h per job plus the 11-minute load, so about
 2.5 GPU-hours per condition and ~7.5 per person. Episodes over ~110 rounds would not finish a wave inside the 6 h limit;
-the job then needs a resubmit (it resumes).
+the job then needs a resubmit (it resumes). **Superseded by the pilot below: time depends on stuck episodes.**
+
+### 2026-12-01, Person 1: xhigh pilot (tasks 0–3, init 0, 4 workers; jobs 31121064, 31121065)
+
+| condition | task 0 | task 1 | task 2 | task 3 | job time |
+|---|---|---|---|---|---|
+| full_history | success, 23 steps, 4 min | success, 26 steps, 4 min | unparseable, 13 steps, 40 min | unparseable, 34 steps, 37 min | 44 min |
+| stage_compaction | success, 22 steps, 12 min | step budget, 64 steps, 91 min | unparseable, 12 steps, 27 min | unparseable, 49 steps, 98 min | 1 h 41 min |
+
+- Parsing, arm motion (20–53 cm per episode) and the in-stage cache (87–97% hit) all work on real episodes.
+  Compaction happened on tasks 0 and 2 with good notes, and the model kept acting after it.
+- **Reasoning length:** usually 100–600 tokens a step (5–10 s). When the model is stuck it grows step after step until
+  the cap (task 2: 7.7k → 11.5k → 15k → 22.7k → 23.9k → 32.8k). Episode time is set almost entirely by these runs.
+- **All four `unparseable` episodes ended on our 32,768-token cap per reply**: the reply was all reasoning, no action.
+  PEAR has no cap per reply (`pear/agent_loop/agent_loop.py`: "A turn may use all of the episode's remaining budget"),
+  only a 256k-token episode budget; a reply with no valid action ends the episode there too. **Fixed:** no cap by
+  default (`LoopConfig.max_new_tokens=None`, `MAX_NEW=0`); a reply cut off by the context counts as `context_limit`.
+  Expect longer jobs: a stuck reply now runs until it acts or the context fills, at ~60 tok/s.
+- **stage_compaction task 1 never compacted:** stage 1 finished at step 12 but the note came back `invalid` (an action
+  or empty), so the episode ran as full history. **Fixed:** an invalid or cut-off note is asked again (3 attempts, new
+  seeds), `note_max_tokens` 2048 → 8192. If all attempts fail, the stage keeps its history as before. The gate check
+  now names this case.
+- **Gates: not yet open.** Rerun the pilot on the fixed loop first.
 
 ### 2026-11-30, Person 3 (simulator and stage oracle)
 

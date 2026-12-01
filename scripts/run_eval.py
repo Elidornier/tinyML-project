@@ -70,7 +70,8 @@ def main():
     ap.add_argument("--context-limit", type=int, default=DEFAULT_CONTEXT_LIMIT,
                     help="PEAR's max_model_len: 4096 prompt tokens + 256000 response tokens")
     ap.add_argument("--fallback-budget", type=int, default=200_000)
-    ap.add_argument("--max-new-tokens", type=int, default=32_768)
+    ap.add_argument("--max-new-tokens", type=int, default=0,
+                    help="cap per action reply; 0 = none, as PEAR (a reply may use all the context room left)")
     ap.add_argument("--step-budget", type=int, default=520)
     ap.add_argument("--shadow", action="store_true")
     ap.add_argument("--no-images", action="store_true")
@@ -130,11 +131,11 @@ def main():
     else:
         from stagecompact.clients import OpenAIClient
         ctk = {a.effort_key: a.effort} if a.effort else None
-        client = OpenAIClient(a.base_url, a.model, max_tokens=a.max_new_tokens, chat_template_kwargs=ctk)
+        client = OpenAIClient(a.base_url, a.model, max_tokens=a.max_new_tokens or a.context_limit, chat_template_kwargs=ctk)
 
     policy = make_policy(a.condition, fmt=AssistantFormat(mode=a.assistant_format))
     cfg = LoopConfig(context_limit=a.context_limit, fallback_budget=a.fallback_budget,
-                     max_new_tokens=a.max_new_tokens, step_budget=a.step_budget, shadow=a.shadow)
+                     max_new_tokens=a.max_new_tokens or None, step_budget=a.step_budget, shadow=a.shadow)
     run_condition(make_env, client, policy, sys_prompt, episodes, a.out, cfg)
     if a.require_complete_shard:
         check_shard(a.out, a.condition, expected, complete=True)

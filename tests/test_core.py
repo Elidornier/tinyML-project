@@ -314,3 +314,55 @@ def test_gate_check(tmp_path, capsys):
     assert "Gate 1: PASS" in out and "Gate 2: PASS" in out
     assert gate_main([str(bad)]) == 1
     assert "no server-reported cached_tokens" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------- pilot fixes (2026-12-01)
+
+class _RecordingClient:
+    """MockClient that records each call's max_tokens and seed, and answers the first `bad_notes` note calls with an
+    action instead of a note (what the xhigh pilot saw on task 1)."""
+
+    def __init__(self, inner, bad_notes=0):
+        self.inner, self.bad_notes, self.calls = inner, bad_notes, []
+
+    def reset(self, seed=None):
+        self.inner.reset(seed)
+
+    def chat(self, messages, purpose="act", max_tokens=None, seed=None, **kw):
+        self.calls.append((purpose, max_tokens, seed))
+        c = self.inner.chat(messages, purpose=purpose, max_tokens=max_tokens, **kw)
+        if purpose == "note" and self.bad_notes:
+            self.bad_notes -= 1
+            c.text = '```json\n{"arm": {}, "gripper": {}}\n```'
+        return c
+
+
+def test_no_cap_per_reply_by_default():
+    # PEAR has no per-turn cap: an action call may use all the context room left
+    env = FakeEnv()
+    client = _RecordingClient(_client(env))
+    run_episode(env, client, FullHistory(), SYS, 0, 0, LoopConfig(context_limit=10**6, max_rounds=3))
+    act = [m for p, m, _ in client.calls if p == "act"]
+    assert act and all(m > 900_000 for m in act)
+    # an explicit cap still applies
+    client = _RecordingClient(_client(env))
+    run_episode(FakeEnv(), client, FullHistory(), SYS, 0, 0,
+                LoopConfig(context_limit=10**6, max_rounds=3, max_new_tokens=32_768))
+    assert all(m == 32_768 for p, m, _ in client.calls if p == "act")
+
+
+def test_bad_note_is_asked_again():
+    cfg = LoopConfig(context_limit=10**6, step_budget=10**6)
+    env = FakeEnv()
+    client = _RecordingClient(_client(env), bad_notes=1)
+    ep = run_episode(env, client, StageCompaction(), SYS, 0, 0, cfg)
+    notes = [a for a in ep.auxiliary_calls if a.purpose == "note"]
+    assert [a.status for a in notes[:2]] == ["invalid", "ok"]
+    assert ep.n_compactions >= 1
+    seeds = [s for p, _, s in client.calls if p == "note"]
+    assert seeds[0] != seeds[1]                       # the retry samples anew
+    # every attempt failing leaves the stage uncompacted, as before
+    env = FakeEnv()
+    ep = run_episode(env, _RecordingClient(_client(env), bad_notes=10**6), StageCompaction(), SYS, 0, 0, cfg)
+    assert ep.n_compactions == 0
+    assert [a.status for a in ep.auxiliary_calls if a.purpose == "note"][:3] == ["invalid"] * 3

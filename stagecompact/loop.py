@@ -47,8 +47,11 @@ class Env(Protocol):
 class LoopConfig:
     context_limit: int = DEFAULT_CONTEXT_LIMIT  # PEAR's max_model_len; applied per model call under compaction
     fallback_budget: int = 200_000      # B in Algorithm 1 (in-stage fallback)
-    max_new_tokens: int = 32_768        # per action call
-    note_max_tokens: int = 2_048        # progress note call (reasoning + note)
+    # Per action call. None = no cap of its own, as PEAR (pear/agent_loop/agent_loop.py: "A turn may use all of the
+    # episode's remaining budget: there is no cap per turn"); the call then gets all the context room left.
+    max_new_tokens: Optional[int] = None
+    note_max_tokens: int = 8_192        # progress note call (reasoning + note); xhigh reasoning can be long
+    note_attempts: int = 3              # a note that comes back as an action or empty is asked for again
     step_budget: int = 520              # native sim steps; PEAR's LiberoEnv.MAX_STEP_N_BY_SUITE["libero_10"]
     max_rounds: int = 200
     shadow: bool = False
@@ -104,7 +107,7 @@ def run_episode(env: Env, client, policy: ContextPolicy, system_prompt: str,
         rec.reprocessed_tokens = (comp.prompt_tokens - comp.cached_tokens
                                   if comp.cached_tokens is not None else cost.reprocessed_tokens)
 
-    def auxiliary(purpose: str, t: int, prefix: list[Segment], prompt: str, limit: int, **kwargs):
+    def auxiliary(purpose: str, t: int, prefix: list[Segment], prompt: str, limit: int, attempt: int = 0, **kwargs):
         record = AuxiliaryCall(purpose, t)
         ep.auxiliary_calls.append(record)
         request = [*prefix, Segment("user", prompt, est_text_tokens(prompt) + 4, f"aux:{prompt}")]
@@ -115,7 +118,7 @@ def run_episode(env: Env, client, policy: ContextPolicy, system_prompt: str,
         start = time.perf_counter()
         try:
             comp = client.chat([seg.message() for seg in request], purpose=purpose,
-                               max_tokens=min(limit, room), seed=seed + t, **kwargs)
+                               max_tokens=min(limit, room), seed=seed + t + 1_000_003 * attempt, **kwargs)
         except Exception as exc:
             if not _is_context_limit(exc):
                 raise
@@ -147,9 +150,10 @@ def run_episode(env: Env, client, policy: ContextPolicy, system_prompt: str,
             outcome = "context_limit"
             break
         rec = RoundRecord(t=t, prompt_tokens=0, completion_tokens=0, stage_idx=tracker.current or 0)
+        cap = room if cfg.max_new_tokens is None else min(cfg.max_new_tokens, room)
         t0 = time.perf_counter()
         try:
-            comp: Completion = client.chat(msgs, purpose="act", max_tokens=min(cfg.max_new_tokens, room), seed=seed + t)
+            comp: Completion = client.chat(msgs, purpose="act", max_tokens=cap, seed=seed + t)
         except Exception as e:   # vLLM can reject prompts that exceed the estimate
             if _is_context_limit(e):
                 outcome = "context_limit"
@@ -158,7 +162,8 @@ def run_episode(env: Env, client, policy: ContextPolicy, system_prompt: str,
         record_usage(rec, comp, segs)
         previous_prompt, previous_prompt_tokens = segs, comp.prompt_tokens
         last_ctx = comp.prompt_tokens + comp.completion_tokens
-        if last_ctx >= cfg.context_limit or (comp.finish_reason == "length" and room < cfg.max_new_tokens):
+        # cut off by the context room (not by a cap of our own): PEAR's "budget" end
+        if last_ctx >= cfg.context_limit or (comp.finish_reason == "length" and cap >= room):
             rec.wall_s = time.perf_counter() - t0
             ep.rounds.append(rec)
             outcome = "context_limit"
@@ -214,12 +219,20 @@ def run_episode(env: Env, client, policy: ContextPolicy, system_prompt: str,
                 st = stages[ev.completed[-1]]
                 if len(ev.completed) > 1:
                     st = Stage(st.idx, "; ".join(stages[i].text for i in ev.completed), st.kind, st.predicate)
-                call, note_text = auxiliary("note", t, policy.segments(), policy.note_prompt(st), cfg.note_max_tokens)
-                if note_text and "<think>" not in note_text and "```json" not in note_text.lower():
-                    notes.append(f"Stage {st.idx + 1} ({st.text}): {note_text}")
-                    rec.compacted = policy.compact(notes, tracker.done, tracker.current)
-                elif note_text is not None:
-                    call.status = "invalid"
+                # The model sometimes answers the note request with an action, or with reasoning only: ask again
+                # with a new seed. Each attempt is logged as its own note call. If every attempt fails, the stage
+                # is not compacted (its rounds stay in full; see 02a160d).
+                for attempt in range(cfg.note_attempts):
+                    call, note_text = auxiliary("note", t, policy.segments(), policy.note_prompt(st),
+                                                cfg.note_max_tokens, attempt=attempt)
+                    if note_text and "<think>" not in note_text and "```json" not in note_text.lower():
+                        notes.append(f"Stage {st.idx + 1} ({st.text}): {note_text}")
+                        rec.compacted = policy.compact(notes, tracker.done, tracker.current)
+                        break
+                    if note_text is not None:
+                        call.status = "invalid"
+                    elif call.status != "truncated":   # no context room, or the server refused: retrying won't help
+                        break
             if not rec.compacted:
                 if ev.boundary or ev.reopened is not None:
                     policy.update_stage_marks(tracker.done, tracker.current)

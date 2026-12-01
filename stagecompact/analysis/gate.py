@@ -87,8 +87,13 @@ def check_episode(ep: EpisodeRecord) -> EpisodeCheck:
         elif hit is not None and hit < MIN_CACHE_HIT:
             c.problems.append(f"in-stage cache hit {hit:.0%} (want {MIN_CACHE_HIT:.0%}+)")
     if ep.condition == "stage_compaction":
-        if ep.n_compactions == 0:
-            c.problems.append("never compacted (stage 1 not finished?)")
+        finished = [r.t for r in ep.rounds if r.stage_done is not None]
+        if ep.n_compactions == 0 and finished:
+            bad = sorted({a.status for a in ep.auxiliary_calls if a.purpose == "note" and a.status != "ok"})
+            c.problems.append(f"a stage finished at step {finished[0]} but no compaction followed "
+                              f"(note calls: {', '.join(bad) or 'none'})")
+        elif ep.n_compactions == 0:
+            c.problems.append("never compacted (stage 1 not finished)")
         elif c.after_compaction_parsed == 0:
             c.problems.append("no parsed action after the first compaction")
     if ep.outcome == "error":

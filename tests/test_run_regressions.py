@@ -68,7 +68,9 @@ def test_bad_note_keeps_history_and_episode_continues(note, status):
     ep = run_episode(env, client, policy, "SYS", 0, 0, LoopConfig(context_limit=100_000))
     assert ep.success and ep.n_compactions == 0 and ep.notes == []
     assert client.saw_preserved_history
-    assert [c.status for c in ep.auxiliary_calls] == [status]
+    # an empty or cut-off note is asked for again (LoopConfig.note_attempts); a server refusal is not
+    tries = LoopConfig().note_attempts if status in ("truncated", "invalid") else 1
+    assert [c.status for c in ep.auxiliary_calls] == [status] * tries
     assert ep.rounds[-1].stage_idx == 1
 
 
