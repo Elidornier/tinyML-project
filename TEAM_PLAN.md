@@ -159,6 +159,8 @@ Person 1's dev runs will show how many rounds real episodes take.
   two stages read right, both cameras render.
 - There is a per-user CPU cap on `mit_normal_gpu` (a second job waited with `QOSMaxCpuPerUserLimit` while one 32-core
   eval job ran). Expect your three Phase 2 jobs to run one after another, not side by side.
+- **node3101 has a broken GPU** (2026-12-01: vLLM dies within a minute, `cudaGetDeviceCount()` error 919). `submit_share.sh`
+  and `dev_runs.sh` now keep off it (`EXCLUDE`, comma-separated; add any other node that fails the same way).
 
 **Setup fixes (all in `cluster/orcd/`; a fresh `setup.sh` gets them)**
 - PEAR's `libero_run` target needs a GPU and also builds the training env; `setup.sh` now installs `server` + `libero`.

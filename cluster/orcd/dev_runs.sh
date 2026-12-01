@@ -16,6 +16,9 @@ set -euo pipefail
 CONDITIONS=${*:-full_history stage_compaction}
 PARTITION=${PARTITION:-mit_normal_gpu}   # ORCD: 6 h limit; mit_preemptable is the fallback
 GRES=${GRES:-gpu:h200:1}
+# Nodes to keep off (comma-separated). node3101's GPU fails at start (cudaGetDeviceCount error 919, 2026-12-01).
+# EXCLUDE= (empty) lifts it.
+EXCLUDE=${EXCLUDE-node3101}
 EFFORT=${EFFORT:-xhigh}
 TASKS=${TASKS:-0-3}
 INITS=${INITS:-0}
@@ -25,7 +28,7 @@ mkdir -p logs/slurm
 for c in $CONDITIONS; do
   CONDITION=$c EFFORT=$EFFORT TASKS=$TASKS INITS=$INITS SEED=0 WORKERS=$WORKERS SHADOW=0 \
   RUN_NAME=dev_${c}_${EFFORT} \
-    sbatch -p "$PARTITION" --gres="$GRES" -J "pear-dev-$c" cluster/orcd/serve_eval.sbatch
+    sbatch -p "$PARTITION" --gres="$GRES" ${EXCLUDE:+--exclude="$EXCLUDE"} -J "pear-dev-$c" cluster/orcd/serve_eval.sbatch
 done
 echo "Submitted. Watch with: squeue --me     Progress: tail -f logs/dev_*_${EFFORT}/worker0.log"
 echo "Then: python -m stagecompact.analysis.gate logs/dev_*/episodes.shard*.jsonl"
