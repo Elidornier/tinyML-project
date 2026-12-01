@@ -1,0 +1,20 @@
+# Dedicated official-demo replay environment (Python 3.11).
+# Keeps historical replay separate from the PEAR evaluation environment.
+numpy==1.26.4
+robosuite==1.4.1
+bddl==1.0.1
+mujoco==2.3.7
+torch>=2.2
+easydict
+pyyaml
+cloudpickle
+gym==0.26.2
+imageio
+h5py
+Pillow
+future
+matplotlib
+pytest
+huggingface_hub>=0.23
+fsspec
+aiohttp

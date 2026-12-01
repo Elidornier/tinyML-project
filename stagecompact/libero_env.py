@@ -27,6 +27,8 @@ import io
 import json
 import os
 import re
+import sys
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -36,7 +38,7 @@ import numpy as np
 from .actions import EEDelta
 from .context_policy import PEAR_REMINDER, Observation
 from .loop import StepResult
-from .stages import MOTION_PHASES, Stage, predicate_key, stages_from_goal
+from .stages import Stage, StageTracker, bddl_goal_predicates, predicate_key, stages_from_bddl
 
 SUITE = "libero_10"   # = LIBERO-Long
 
@@ -56,8 +58,9 @@ def setup_libero_config(libero_root: str, datasets_dir: Optional[str] = None) ->
         f"init_states: {pkg / 'init_files'}\n"
         f"datasets: {ds}\n"
         f"assets: {pkg / 'assets'}\n")
-    os.environ.setdefault("MUJOCO_GL", "egl")
-    os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
+    if sys.platform != "darwin":
+        os.environ.setdefault("MUJOCO_GL", "egl")
+        os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
     # LIBERO's init states are pickled torch tensors; torch>=2.6 defaults to weights_only=True
     os.environ.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
 
@@ -148,7 +151,7 @@ class EnvConfig:
 class LiberoLongEnv:
     def __init__(self, task_id: int, cfg: EnvConfig = EnvConfig()):
         from libero.libero import benchmark, get_libero_path
-        from libero.libero.envs import OffScreenRenderEnv
+        from libero.libero.envs.env_wrapper import ControlEnv, OffScreenRenderEnv
         self.cfg = cfg
         self.bench = benchmark.get_benchmark_dict()[SUITE]()
         task = self.bench.get_task(task_id)
@@ -156,10 +159,20 @@ class LiberoLongEnv:
         self.instruction = mirror_sides(str(task.language))
         self.bddl = os.path.join(get_libero_path("bddl_files"), task.problem_folder, task.bddl_file)
         self.init_states = self.bench.get_task_init_states(task_id)
-        self.env = OffScreenRenderEnv(bddl_file_name=self.bddl, camera_heights=cfg.image_size,
-                                      camera_widths=cfg.image_size, hard_reset=False)
+        env_class = OffScreenRenderEnv if cfg.include_images else ControlEnv
+        self.env = env_class(bddl_file_name=self.bddl, camera_heights=cfg.image_size,
+                             camera_widths=cfg.image_size, hard_reset=False,
+                             use_camera_obs=cfg.include_images,
+                             has_offscreen_renderer=cfg.include_images)
         self.goal = [tuple(str(x).lower() for x in g) for g in self.inner.parsed_problem["goal_state"]]
-        self._stages = stages_from_goal(self.goal)
+        bddl_text = Path(self.bddl).read_text()
+        if self.goal != bddl_goal_predicates(bddl_text):
+            raise ValueError("BDDL parser disagrees with LIBERO's goal predicates")
+        self._stages = stages_from_bddl(bddl_text)
+        # Stage guidance must use the same visual left/right convention as the instruction.
+        # Keep predicate identifiers untouched: they refer to simulator objects and sites.
+        for stage in self._stages:
+            stage.text = mirror_sides(stage.text)
         self._native_steps = 0
         self._obs = None
 
@@ -207,6 +220,14 @@ class LiberoLongEnv:
     def task_success(self) -> bool:
         return bool(self.inner._check_success())
 
+    def gripper_contact(self, obj: str, both_fingers: bool = False) -> bool:
+        """Use simulator contacts: elongated objects can be grasped far from their centre."""
+        gripper = self.env.robots[0].gripper
+        object_geoms = self.inner.get_object(obj).contact_geoms
+        if both_fingers:
+            return bool(self.inner._check_grasp(gripper, object_geoms))
+        return bool(self.inner.check_contact(gripper, object_geoms))
+
     # ---------------- stages (simulator oracle)
     def stages(self) -> list[Stage]:
         return list(self._stages)
@@ -222,19 +243,21 @@ class LiberoLongEnv:
         obj = p[1]
         d_ee = float(np.linalg.norm(self.ee_pos() - self.obj_pos(obj)))
         if phase == "reach":
-            return d_ee < self.cfg.reach_dist
+            return d_ee < self.cfg.reach_dist or self.gripper_contact(obj)
         if phase == "grasp":
-            return (self.obj_pos(obj)[2] - self._obj_z0[obj] > self.cfg.lift_height) and d_ee < 0.10
+            return bool((self.obj_pos(obj)[2] - self._obj_z0[obj] > self.cfg.lift_height)
+                        and self.gripper_contact(obj, both_fingers=True))
         if phase == "transport":
             tgt = self.obj_pos(p[2]) if len(p) > 2 else None
             if tgt is None:
                 return False
             lifted = self.obj_pos(obj)[2] - self._obj_z0[obj] > self.cfg.lift_height / 2
-            return lifted and float(np.linalg.norm(self.obj_pos(obj)[:2] - tgt[:2])) < self.cfg.transport_xy
+            return bool(lifted and self.gripper_contact(obj, both_fingers=True)
+                        and float(np.linalg.norm(self.obj_pos(obj)[:2] - tgt[:2])) < self.cfg.transport_xy)
         if phase == "place":
             return goal_holds
         if phase == "release":
-            return goal_holds and d_ee > self.cfg.release_dist
+            return goal_holds and not self.gripper_contact(obj) and d_ee > self.cfg.release_dist
         raise ValueError(phase)
 
     # ---------------- observations
@@ -270,7 +293,8 @@ class LiberoLongEnv:
         return self.observation(0)
 
     def step_raw(self, action) -> bool:
-        self._obs, _, done, _ = self.env.step(list(action))
+        self._obs, _, _, _ = self.env.step(list(action))
+        self._native_steps += 1
         return self.task_success()
 
     def step(self, delta: EEDelta, t: int) -> StepResult:
@@ -320,7 +344,9 @@ class ScriptedPickPlace:
         _, obj, tgt = todo[0]
         ee, o, g = env.ee_pos(), env.obj_pos(obj), env.obj_pos(tgt)
         held = env.obj_pos(obj)[2] - env._obj_z0.get(obj, o[2]) > 0.02
-        is_open = env.gripper_width() > 0.06
+        # A wide object can hold a fully commanded-closed gripper above 6 cm.
+        # Use the commanded opening, or we keep issuing "close" forever instead of lifting.
+        is_open = float(env.env.robots[0].gripper.current_action[0]) > 0.0
         if not held:
             if np.linalg.norm(ee[:2] - o[:2]) > 0.015:
                 goal, grip = o + [0, 0, self.hover], 1.0          # hover above object, open
@@ -349,34 +375,121 @@ class ScriptedPickPlace:
 # --------------------------------------------------------------------------- demo replay
 
 
-def demo_stage_timeline(env: LiberoLongEnv, hdf5_path: str, demo_key: str) -> dict:
+def localize_demo_xml(xml: str, robosuite_root: str, libero_assets: str) -> str:
+    """Rebase captured asset paths without changing the demonstration's scene geometry."""
+    root = ET.fromstring(xml)
+    for element in root.findall("./asset/*"):
+        file = element.get("file")
+        if not file:
+            continue
+        if "/robosuite/" in file:
+            file = str(Path(robosuite_root) / file.rsplit("/robosuite/", 1)[1])
+        elif "/assets/" in file:
+            file = str(Path(libero_assets) / file.rsplit("/assets/", 1)[1])
+        element.set("file", file)
+    return ET.tostring(root, encoding="unicode")
+
+
+def restore_demo_controller(scene, initial_gripper_command: Optional[float] = None) -> None:
+    """Synchronize the OSC cache/targets after restoring a recorded MuJoCo state.
+
+    The flattened state does not contain OSC caches/goals or Panda's incremental
+    gripper command. None preserves an unknown gripper command; an explicitly known
+    opening of 1 means the two finger commands are [1, -1]. The sampled LIBERO demos
+    start with native opening actions (-1); their exact prior command is not saved.
+    This restores the start once; subsequent actions run freely without state forcing.
+    """
+    if initial_gripper_command is not None:
+        initial_gripper_command = float(initial_gripper_command)
+        if not np.isfinite(initial_gripper_command) or abs(initial_gripper_command) > 1:
+            raise ValueError("initial_gripper_command must be finite and in [-1, 1]")
+    for robot in scene.robots:
+        robot.controller.update(force=True)
+        robot.controller.reset_goal()
+        if initial_gripper_command is not None:
+            robot.gripper.current_action = np.array([initial_gripper_command, -initial_gripper_command])
+
+
+def demo_stage_timeline(env: LiberoLongEnv, hdf5_path: str, demo_key: str, seed: int = 0,
+                        replay_mode: str = "actions", initial_gripper_command: Optional[float] = None) -> dict:
     """Replay a human demo and record, per sim step, which goal predicates / stages hold.
     Validates the stage oracle and gives stage-length statistics (Person A)."""
     import h5py
+    if replay_mode not in ("actions", "states"):
+        raise ValueError(f"Unknown replay mode: {replay_mode}")
     with h5py.File(hdf5_path, "r") as f:
         g = f["data"][demo_key]
         actions = np.array(g["actions"])
-        states = np.array(g["states"])
+        initial_state = np.array(g["states"][0])
+        states = np.array(g["states"]) if replay_mode == "states" else None
+        model_xml = g.attrs.get("model_file")
+    env.env.seed(seed)
     env.env.reset()
-    env._obs = env.env.set_init_state(states[0])
+    if model_xml is not None:
+        import robosuite
+        from libero.libero import get_libero_path
+        if isinstance(model_xml, bytes):
+            model_xml = model_xml.decode()
+        model_xml = localize_demo_xml(model_xml, str(Path(robosuite.__file__).parent), get_libero_path("assets"))
+        env.env.reset_from_xml_string(model_xml)
+        env.env.sim.reset()
+    env._obs = env.env.set_init_state(initial_state)
+    if replay_mode == "actions":
+        restore_demo_controller(env.env, initial_gripper_command)
+    env._native_steps = 0
     env._obj_z0 = {n: float(env.obj_pos(n)[2]) for p in env.goal for n in p[1:]
                    if n in env.inner.object_states_dict}
-    tracker_done = [False] * len(env._stages)
+    tracker = StageTracker(env.stages(), env.stage_holds)
     first_true = {predicate_key(p): None for p in env.goal}
-    stage_first = [None] * len(env._stages)
-    success_step = None
-    for i, a in enumerate(actions):
-        succ = env.step_raw(a)
-        for p in env.goal:
-            k = predicate_key(p)
-            if first_true[k] is None and env.eval_predicate(p):
-                first_true[k] = i + 1
-        for s in env._stages:
-            if stage_first[s.idx] is None and env.stage_holds(s):
-                stage_first[s.idx] = i + 1
-        if succ:
-            success_step = i + 1
-            break
+    stage_first = [None] * len(env.stages())
+    success_step, timeline, mismatches = None, [], []
+
+    def sample(step):
+        nonlocal success_step
+        predicates = env.predicates()
+        success = env.task_success()
+        # Compare current truth, never the cumulative "has ever held" flags.
+        if all(predicates.values()) != success:
+            mismatches.append(step)
+        holds = [env.stage_holds(s) for s in env.stages()]
+        for key, value in predicates.items():
+            if value and first_true[key] is None:
+                first_true[key] = step
+        for idx, value in enumerate(holds):
+            if value and stage_first[idx] is None:
+                stage_first[idx] = step
+        event = tracker.update(task_success=False)
+        timeline.append(dict(step=step, predicates=predicates, stage_holds=holds,
+                             completed=event.completed, reopened=event.reopened,
+                             boundary=event.boundary, success=success))
+        if success and success_step is None:
+            success_step = step
+        return success
+
+    if not sample(0):
+        sequence = actions if replay_mode == "actions" else states[1:]
+        for i, value in enumerate(sequence, 1):
+            if replay_mode == "actions":
+                env.step_raw(value)
+            else:
+                # Restoring each recorded state tests the oracle on the demonstrated
+                # trajectory independently of action-replay drift between MuJoCo versions.
+                env._obs = env.env.set_init_state(value)
+            if sample(i):
+                break
+    boundaries = [row["step"] for row in timeline if row["boundary"]]
+    # Durations follow actual boundary order, including a final segment until success.
+    end = timeline[-1]["step"]
+    edges = sorted(set([0, *boundaries, end]))
+    durations = [b - a for a, b in zip(edges, edges[1:])]
     return {"task_id": env.task_id, "demo": demo_key, "n_actions": len(actions),
             "success_step": success_step, "predicate_first_true": first_true,
-            "stage_first_true": stage_first, "stages": [s.text for s in env._stages]}
+            "stage_first_true": stage_first, "stages": [s.text for s in env.stages()],
+            "seed": seed, "replay_mode": replay_mode, "checked_states": len(timeline),
+            "restored_demo_xml": model_xml is not None,
+            "restored_controller": replay_mode == "actions",
+            "initial_gripper_command": initial_gripper_command if replay_mode == "actions" else None,
+            "oracle_mismatch_steps": mismatches, "oracle_agrees": not mismatches,
+            "boundary_steps": boundaries, "segment_steps": durations,
+            "segment_fractions": [d / end for d in durations] if end else [],
+            "timeline": timeline}

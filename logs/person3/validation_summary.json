@@ -1,0 +1,701 @@
+{
+  "python": "3.11.1 (v3.11.1:a7a450f84a, Dec  6 2022, 15:24:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+  "platform": "darwin",
+  "versions": {
+    "numpy": "1.26.4",
+    "robosuite": "1.4.1",
+    "mujoco": "3.2.3",
+    "torch": "2.15.0",
+    "h5py": "3.16.0"
+  },
+  "seed": 0,
+  "libero_commit": "8f1084e3132a39270c3a13ebe37270a43ece2a01",
+  "requested_sections": [
+    "stages",
+    "pose",
+    "demos",
+    "smoke"
+  ],
+  "stage_tasks": 10,
+  "pose_passed": true,
+  "demo_summary": {
+    "demos": 100,
+    "successful_replays": 100,
+    "checked_states": 26538,
+    "oracle_mismatches": 0,
+    "tasks": {
+      "0": {
+        "demos": 10,
+        "successful_replays": 10,
+        "checked_states": 2853,
+        "oracle_mismatches": 0,
+        "mean_stage_completion_fraction": [
+          0.5138037263178752,
+          1.0
+        ],
+        "stages": [
+          "put the alphabet soup in the basket",
+          "put the tomato sauce in the basket"
+        ]
+      },
+      "1": {
+        "demos": 10,
+        "successful_replays": 10,
+        "checked_states": 2490,
+        "oracle_mismatches": 0,
+        "mean_stage_completion_fraction": [
+          0.5461739429499433,
+          1.0
+        ],
+        "stages": [
+          "put the cream cheese in the basket",
+          "put the butter in the basket"
+        ]
+      },
+      "2": {
+        "demos": 10,
+        "successful_replays": 10,
+        "checked_states": 2664,
+        "oracle_mismatches": 0,
+        "mean_stage_completion_fraction": [
+          0.35055119293520576,
+          1.0
+        ],
+        "stages": [
+          "turn on the flat stove",
+          "put the moka pot on the flat stove"
+        ]
+      },
+      "3": {
+        "demos": 10,
+        "successful_replays": 10,
+        "checked_states": 2297,
+        "oracle_mismatches": 0,
+        "mean_stage_completion_fraction": [
+          0.6176183529446706,
+          1.0
+        ],
+        "stages": [
+          "put the akita black bowl in the bottom drawer of the white cabinet",
+          "close the bottom drawer of the white cabinet"
+        ]
+      },
+      "4": {
+        "demos": 10,
+        "successful_replays": 10,
+        "checked_states": 2515,
+        "oracle_mismatches": 0,
+        "mean_stage_completion_fraction": [
+          0.4620161719734323,
+          1.0
+        ],
+        "stages": [
+          "put the porcelain mug on the right plate",
+          "put the white yellow mug on the left plate"
+        ]
+      },
+      "5": {
+        "demos": 10,
+        "successful_replays": 10,
+        "checked_states": 1796,
+        "oracle_mismatches": 0,
+        "mean_stage_completion_fraction": [
+          0.34941847052881725,
+          0.4267973328596525,
+          0.8197737427497479,
+          1.0,
+          null
+        ],
+        "stages": [
+          "move the gripper to the black book",
+          "grasp and lift the black book",
+          "carry the black book to the back compartment of the desk caddy",
+          "put the black book in the back compartment of the desk caddy",
+          "release the black book and move the gripper away"
+        ]
+      },
+      "6": {
+        "demos": 10,
+        "successful_replays": 10,
+        "checked_states": 2364,
+        "oracle_mismatches": 0,
+        "mean_stage_completion_fraction": [
+          0.5046118395929802,
+          1.0
+        ],
+        "stages": [
+          "put the porcelain mug on the plate",
+          "put the chocolate pudding on the left side of the plate"
+        ]
+      },
+      "7": {
+        "demos": 10,
+        "successful_replays": 10,
+        "checked_states": 2550,
+        "oracle_mismatches": 0,
+        "mean_stage_completion_fraction": [
+          0.4950191197829816,
+          1.0
+        ],
+        "stages": [
+          "put the alphabet soup in the basket",
+          "put the cream cheese in the basket"
+        ]
+      },
+      "8": {
+        "demos": 10,
+        "successful_replays": 10,
+        "checked_states": 3947,
+        "oracle_mismatches": 0,
+        "mean_stage_completion_fraction": [
+          1.0,
+          0.4699471368352504,
+          0.0
+        ],
+        "stages": [
+          "put the left moka pot on the flat stove",
+          "put the right moka pot on the flat stove",
+          "turn on the flat stove"
+        ]
+      },
+      "9": {
+        "demos": 10,
+        "successful_replays": 10,
+        "checked_states": 3062,
+        "oracle_mismatches": 0,
+        "mean_stage_completion_fraction": [
+          0.58381091729685,
+          1.0
+        ],
+        "stages": [
+          "put the white yellow mug in the microwave",
+          "close the microwave"
+        ]
+      }
+    }
+  },
+  "oracle_passed": true,
+  "dataset_source": {
+    "repo": "yifengzhu-hf/LIBERO-datasets",
+    "revision": "f13aa24a3da8c43c7225569f28c562979fa0e35a",
+    "demos_per_task": 10,
+    "files": [
+      {
+        "source_path": "libero_10/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it_demo.hdf5",
+        "local_name": "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it_demo.hdf5",
+        "demos": [
+          "demo_0",
+          "demo_1",
+          "demo_2",
+          "demo_3",
+          "demo_4",
+          "demo_5",
+          "demo_6",
+          "demo_7",
+          "demo_8",
+          "demo_9"
+        ]
+      },
+      {
+        "source_path": "libero_10/KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it_demo.hdf5",
+        "local_name": "KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it_demo.hdf5",
+        "demos": [
+          "demo_0",
+          "demo_1",
+          "demo_2",
+          "demo_3",
+          "demo_4",
+          "demo_5",
+          "demo_6",
+          "demo_7",
+          "demo_8",
+          "demo_9"
+        ]
+      },
+      {
+        "source_path": "libero_10/KITCHEN_SCENE6_put_the_yellow_and_white_mug_in_the_microwave_and_close_it_demo.hdf5",
+        "local_name": "KITCHEN_SCENE6_put_the_yellow_and_white_mug_in_the_microwave_and_close_it_demo.hdf5",
+        "demos": [
+          "demo_0",
+          "demo_1",
+          "demo_2",
+          "demo_3",
+          "demo_4",
+          "demo_5",
+          "demo_6",
+          "demo_7",
+          "demo_8",
+          "demo_9"
+        ]
+      },
+      {
+        "source_path": "libero_10/KITCHEN_SCENE8_put_both_moka_pots_on_the_stove_demo.hdf5",
+        "local_name": "KITCHEN_SCENE8_put_both_moka_pots_on_the_stove_demo.hdf5",
+        "demos": [
+          "demo_0",
+          "demo_1",
+          "demo_2",
+          "demo_3",
+          "demo_4",
+          "demo_5",
+          "demo_6",
+          "demo_7",
+          "demo_8",
+          "demo_9"
+        ]
+      },
+      {
+        "source_path": "libero_10/LIVING_ROOM_SCENE1_put_both_the_alphabet_soup_and_the_cream_cheese_box_in_the_basket_demo.hdf5",
+        "local_name": "LIVING_ROOM_SCENE1_put_both_the_alphabet_soup_and_the_cream_cheese_box_in_the_basket_demo.hdf5",
+        "demos": [
+          "demo_0",
+          "demo_1",
+          "demo_2",
+          "demo_3",
+          "demo_4",
+          "demo_5",
+          "demo_6",
+          "demo_7",
+          "demo_8",
+          "demo_9"
+        ]
+      },
+      {
+        "source_path": "libero_10/LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_demo.hdf5",
+        "local_name": "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket_demo.hdf5",
+        "demos": [
+          "demo_0",
+          "demo_1",
+          "demo_2",
+          "demo_3",
+          "demo_4",
+          "demo_5",
+          "demo_6",
+          "demo_7",
+          "demo_8",
+          "demo_9"
+        ]
+      },
+      {
+        "source_path": "libero_10/LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket_demo.hdf5",
+        "local_name": "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket_demo.hdf5",
+        "demos": [
+          "demo_0",
+          "demo_1",
+          "demo_2",
+          "demo_3",
+          "demo_4",
+          "demo_5",
+          "demo_6",
+          "demo_7",
+          "demo_8",
+          "demo_9"
+        ]
+      },
+      {
+        "source_path": "libero_10/LIVING_ROOM_SCENE5_put_the_white_mug_on_the_left_plate_and_put_the_yellow_and_white_mug_on_the_right_plate_demo.hdf5",
+        "local_name": "LIVING_ROOM_SCENE5_put_the_white_mug_on_the_left_plate_and_put_the_yellow_and_white_mug_on_the_right_plate_demo.hdf5",
+        "demos": [
+          "demo_0",
+          "demo_1",
+          "demo_2",
+          "demo_3",
+          "demo_4",
+          "demo_5",
+          "demo_6",
+          "demo_7",
+          "demo_8",
+          "demo_9"
+        ]
+      },
+      {
+        "source_path": "libero_10/LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate_demo.hdf5",
+        "local_name": "LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate_demo.hdf5",
+        "demos": [
+          "demo_0",
+          "demo_1",
+          "demo_2",
+          "demo_3",
+          "demo_4",
+          "demo_5",
+          "demo_6",
+          "demo_7",
+          "demo_8",
+          "demo_9"
+        ]
+      },
+      {
+        "source_path": "libero_10/STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy_demo.hdf5",
+        "local_name": "STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy_demo.hdf5",
+        "demos": [
+          "demo_0",
+          "demo_1",
+          "demo_2",
+          "demo_3",
+          "demo_4",
+          "demo_5",
+          "demo_6",
+          "demo_7",
+          "demo_8",
+          "demo_9"
+        ]
+      }
+    ]
+  },
+  "project_base_commit": "bd835b122865b2dbe6e5f669daebe6d199a9a2d4",
+  "source_sha256": {
+    "stagecompact/libero_env.py": "26b571d5cc728c6523b4b158965fc17073c4bdeff510970b580d1e8e27b09a71",
+    "stagecompact/stages.py": "586d388626baaaf6458a0527a03ae00fe4349020d6f3eb96a7b95ac04bfc6aff",
+    "stagecompact/loop.py": "a62824d4db9527369124fc1ac137c3514005cec158ab8cdee87f394d0d311d8f",
+    "stagecompact/validation.py": "9df6bd87ce7531a9686869de03573ed240ba77bb411ed3219f38f51fd6363da2"
+  },
+  "smoke": {
+    "full_history": {
+      "episodes": 30,
+      "outcomes": {
+        "context_limit": 29,
+        "success": 1
+      },
+      "compactions": 0,
+      "fallbacks": 0
+    },
+    "drop_reasoning": {
+      "episodes": 30,
+      "outcomes": {
+        "step_budget": 28,
+        "success": 2
+      },
+      "compactions": 0,
+      "fallbacks": 0
+    },
+    "stage_compaction": {
+      "episodes": 30,
+      "outcomes": {
+        "step_budget": 28,
+        "success": 2
+      },
+      "compactions": 11,
+      "fallbacks": 93
+    }
+  },
+  "smoke_passed": true,
+  "image_check": {
+    "labels": [
+      "agentview",
+      "wrist"
+    ],
+    "image_tokens": 258,
+    "state": {
+      "arm": {
+        "x": 46.4,
+        "y": -0.4,
+        "z": 28.2,
+        "roll": -3.14,
+        "pitch": 0.05,
+        "yaw": 0.0
+      },
+      "gripper": {
+        "width": 7.7
+      }
+    },
+    "sizes": {
+      "agentview": [
+        512,
+        512
+      ],
+      "wrist": [
+        512,
+        512
+      ]
+    }
+  },
+  "action_replay_diagnostic": {
+    "mode": "actions",
+    "demos": 100,
+    "successful_replays": 81,
+    "checked_states": 26758,
+    "oracle_mismatches": 0,
+    "per_task": {
+      "0": {
+        "demos": 10,
+        "successes": 8
+      },
+      "1": {
+        "demos": 10,
+        "successes": 10
+      },
+      "2": {
+        "demos": 10,
+        "successes": 9
+      },
+      "3": {
+        "demos": 10,
+        "successes": 7
+      },
+      "4": {
+        "demos": 10,
+        "successes": 8
+      },
+      "5": {
+        "demos": 10,
+        "successes": 10
+      },
+      "6": {
+        "demos": 10,
+        "successes": 8
+      },
+      "7": {
+        "demos": 10,
+        "successes": 8
+      },
+      "8": {
+        "demos": 10,
+        "successes": 8
+      },
+      "9": {
+        "demos": 10,
+        "successes": 5
+      }
+    },
+    "historical": true,
+    "superseded_by": "replay_followup_summary.json"
+  },
+  "phase2_status": "Not submitted: ORCD connection and Person 1 gate confirmation not supplied.",
+  "replay_followup": {
+    "date": "2026-11-30",
+    "dataset": {
+      "repo": "yifengzhu-hf/LIBERO-datasets",
+      "revision": "f13aa24a3da8c43c7225569f28c562979fa0e35a",
+      "terminal_success_labels": 100
+    },
+    "model_invoked": false,
+    "robosuite": "1.4.1",
+    "baseline": {
+      "mujoco": "3.2.3",
+      "episodes": 100,
+      "successes": 81
+    },
+    "controller_fix_mujoco323": {
+      "episodes": 100,
+      "successes": 90,
+      "failures": [
+        {
+          "task_id": 0,
+          "demo": "demo_0"
+        },
+        {
+          "task_id": 0,
+          "demo": "demo_6"
+        },
+        {
+          "task_id": 0,
+          "demo": "demo_8"
+        },
+        {
+          "task_id": 3,
+          "demo": "demo_2"
+        },
+        {
+          "task_id": 8,
+          "demo": "demo_1"
+        },
+        {
+          "task_id": 8,
+          "demo": "demo_3"
+        },
+        {
+          "task_id": 8,
+          "demo": "demo_7"
+        },
+        {
+          "task_id": 9,
+          "demo": "demo_0"
+        },
+        {
+          "task_id": 9,
+          "demo": "demo_3"
+        },
+        {
+          "task_id": 9,
+          "demo": "demo_6"
+        }
+      ]
+    },
+    "controller_fix_mujoco237": {
+      "episodes": 100,
+      "successes": 99,
+      "failures": [
+        {
+          "task_id": 9,
+          "demo": "demo_0"
+        }
+      ]
+    },
+    "original_failures": 19,
+    "original_failures_recovered": 19,
+    "tests_passed": 46,
+    "default_gripper_command": null,
+    "protocol": "Restore recorded XML and initial state once; synchronize OSC cache and targets; replay original native actions unchanged without state forcing.",
+    "source_sha256": {
+      "stagecompact/libero_env.py": "26b571d5cc728c6523b4b158965fc17073c4bdeff510970b580d1e8e27b09a71",
+      "scripts/diagnose_replay.py": "8a8728309ab5cf14ee1f68aade90fe3172373fd27cdd47b1ca5177188ae4e409",
+      "scripts/validate_simulator.py": "9540d3e915c0832ed0ffceffc6f24a1965519801c663d4e704b4aac26c8c78d2"
+    },
+    "recovered_original19_mujoco323": 15,
+    "per_case": [
+      {
+        "task_id": 0,
+        "demo": "demo_3",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 0,
+        "demo": "demo_8",
+        "before": false,
+        "fixed_mujoco323": false,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 2,
+        "demo": "demo_0",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 3,
+        "demo": "demo_2",
+        "before": false,
+        "fixed_mujoco323": false,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 3,
+        "demo": "demo_6",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 3,
+        "demo": "demo_8",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 4,
+        "demo": "demo_0",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 4,
+        "demo": "demo_6",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 6,
+        "demo": "demo_0",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 6,
+        "demo": "demo_8",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 7,
+        "demo": "demo_0",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 7,
+        "demo": "demo_5",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 8,
+        "demo": "demo_1",
+        "before": false,
+        "fixed_mujoco323": false,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 8,
+        "demo": "demo_8",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 9,
+        "demo": "demo_4",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 9,
+        "demo": "demo_6",
+        "before": false,
+        "fixed_mujoco323": false,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 9,
+        "demo": "demo_7",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 9,
+        "demo": "demo_8",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      },
+      {
+        "task_id": 9,
+        "demo": "demo_9",
+        "before": false,
+        "fixed_mujoco323": true,
+        "fixed_mujoco237": true
+      }
+    ],
+    "remaining_failure": {
+      "task_id": 9,
+      "demo": "demo_0",
+      "cup_inside": true,
+      "microwave_closed": false,
+      "door_angle_rad": -0.8311449468096355,
+      "recorded_final_door_angle_rad": 0.0007551180749466013,
+      "explanation": "Default replay leaves the cup inside but the door open; a globally open initial gripper command recovers this case but loses demo_7. Initial hidden commands are not saved, and replay is sensitive to these settings and the physics version. No per-case initialization is used."
+    },
+    "additional_version_probe": {
+      "mujoco": "2.3.3",
+      "cases": "microwave demo_0 and demo_7 only",
+      "artifact": "replay_microwave233.json"
+    }
+  },
+  "original_validation_source_sha256": {
+    "stagecompact/libero_env.py": "da1ceb5ead1d224d3a2c4c40981c71daccc58715bd23cb99c4cdc8ae82a0c963",
+    "stagecompact/stages.py": "586d388626baaaf6458a0527a03ae00fe4349020d6f3eb96a7b95ac04bfc6aff",
+    "stagecompact/loop.py": "a62824d4db9527369124fc1ac137c3514005cec158ab8cdee87f394d0d311d8f",
+    "stagecompact/validation.py": "9df6bd87ce7531a9686869de03573ed240ba77bb411ed3219f38f51fd6363da2"
+  }
+}

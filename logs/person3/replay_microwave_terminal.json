@@ -1,0 +1,408 @@
+[
+  {
+    "demo": "demo_0",
+    "mujoco": "2.3.7",
+    "gripper_command": null,
+    "success_step": null,
+    "final_door_angle_rad": -0.8311449468096355,
+    "recorded_final_door_angle_rad": 0.0007551180749466013,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": false
+    },
+    "samples": [
+      {
+        "step": 1,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 21,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 41,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 61,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 81,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 101,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 121,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 141,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 161,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 181,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 201,
+        "actual_door_angle": -1.906733407607921,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 221,
+        "actual_door_angle": -1.9160188022103917,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 241,
+        "actual_door_angle": -1.9442354248014426,
+        "reference_door_angle": -1.8720202601130624
+      },
+      {
+        "step": 261,
+        "actual_door_angle": -2.0027294506138555,
+        "reference_door_angle": -1.872021030303422
+      },
+      {
+        "step": 281,
+        "actual_door_angle": -2.076360340437672,
+        "reference_door_angle": -1.8720210303042155
+      },
+      {
+        "step": 301,
+        "actual_door_angle": -1.3299269806490073,
+        "reference_door_angle": -1.4325988958188334
+      },
+      {
+        "step": 321,
+        "actual_door_angle": -0.9566672655829829,
+        "reference_door_angle": 0.0036469786400605436
+      },
+      {
+        "step": 329,
+        "actual_door_angle": -0.8311449468096355,
+        "reference_door_angle": 0.0007551180749466013
+      }
+    ]
+  },
+  {
+    "demo": "demo_0",
+    "mujoco": "2.3.7",
+    "gripper_command": 1.0,
+    "success_step": 317,
+    "final_door_angle_rad": 0.0006070009338669417,
+    "recorded_final_door_angle_rad": 0.0007551180749466013,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": true
+    },
+    "samples": [
+      {
+        "step": 1,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 21,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 41,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 61,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 81,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 101,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 121,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 141,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 161,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 181,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 201,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 221,
+        "actual_door_angle": -1.8353349565853472,
+        "reference_door_angle": -1.8353349565853472
+      },
+      {
+        "step": 241,
+        "actual_door_angle": -1.8872943418429873,
+        "reference_door_angle": -1.8720202601130624
+      },
+      {
+        "step": 261,
+        "actual_door_angle": -1.8872953965107495,
+        "reference_door_angle": -1.872021030303422
+      },
+      {
+        "step": 281,
+        "actual_door_angle": -1.887295396511838,
+        "reference_door_angle": -1.8720210303042155
+      },
+      {
+        "step": 301,
+        "actual_door_angle": -1.2984977350306426,
+        "reference_door_angle": -1.4325988958188334
+      },
+      {
+        "step": 321,
+        "actual_door_angle": 0.0034729608192973394,
+        "reference_door_angle": 0.0036469786400605436
+      },
+      {
+        "step": 329,
+        "actual_door_angle": 0.0006070009338669417,
+        "reference_door_angle": 0.0007551180749466013
+      }
+    ]
+  },
+  {
+    "demo": "demo_7",
+    "mujoco": "2.3.7",
+    "gripper_command": null,
+    "success_step": 303,
+    "final_door_angle_rad": 0.0010562011184856452,
+    "recorded_final_door_angle_rad": 0.00044742322977895423,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": true
+    },
+    "samples": [
+      {
+        "step": 1,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 21,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 41,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 61,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 81,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 101,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 121,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 141,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 161,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 181,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 201,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 221,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 241,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 261,
+        "actual_door_angle": -1.8682446662241623,
+        "reference_door_angle": -1.8652135151658282
+      },
+      {
+        "step": 281,
+        "actual_door_angle": -1.1903767287955427,
+        "reference_door_angle": -1.187914261452257
+      },
+      {
+        "step": 301,
+        "actual_door_angle": -0.014288318279419404,
+        "reference_door_angle": 0.0005701214688140542
+      },
+      {
+        "step": 307,
+        "actual_door_angle": 0.0010562011184856452,
+        "reference_door_angle": 0.00044742322977895423
+      }
+    ]
+  },
+  {
+    "demo": "demo_7",
+    "mujoco": "2.3.7",
+    "gripper_command": 1.0,
+    "success_step": null,
+    "final_door_angle_rad": -0.8620561213059262,
+    "recorded_final_door_angle_rad": 0.00044742322977895423,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": false
+    },
+    "samples": [
+      {
+        "step": 1,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 21,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 41,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 61,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 81,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 101,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 121,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 141,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 161,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 181,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 201,
+        "actual_door_angle": -1.9745485732629768,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 221,
+        "actual_door_angle": -2.0732031647943407,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 241,
+        "actual_door_angle": -2.0741560758953925,
+        "reference_door_angle": -1.9745485732629768
+      },
+      {
+        "step": 261,
+        "actual_door_angle": -1.9327255543681114,
+        "reference_door_angle": -1.8652135151658282
+      },
+      {
+        "step": 281,
+        "actual_door_angle": -1.3703258298590766,
+        "reference_door_angle": -1.187914261452257
+      },
+      {
+        "step": 301,
+        "actual_door_angle": -0.9758721386089786,
+        "reference_door_angle": 0.0005701214688140542
+      },
+      {
+        "step": 307,
+        "actual_door_angle": -0.8620561213059262,
+        "reference_door_angle": 0.00044742322977895423
+      }
+    ]
+  }
+]

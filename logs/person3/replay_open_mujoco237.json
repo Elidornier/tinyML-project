@@ -1,0 +1,2302 @@
+[
+  {
+    "task_id": 0,
+    "demo": "demo_0",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 367,
+    "cached_pose_error_m": 0.033290545031765956,
+    "first_qpos_error": 1.113516099278784e-16,
+    "max_qpos_error": 0.12482579836691711,
+    "early_qpos_errors": [
+      1.113516099278784e-16,
+      1.1553670785395476e-16,
+      1.244258772317757e-16,
+      5.157936927704111e-16,
+      5.361188903319629e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in tomato_sauce_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 0,
+    "demo": "demo_1",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 325,
+    "cached_pose_error_m": 0.028971112788527438,
+    "first_qpos_error": 2.388221195327745e-18,
+    "max_qpos_error": 0.019358258730527718,
+    "early_qpos_errors": [
+      2.388221195327745e-18,
+      2.8202233724091965e-17,
+      1.242174735956842e-16,
+      2.0175806584169252e-16,
+      4.996752963679451e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in tomato_sauce_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 0,
+    "demo": "demo_2",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 244,
+    "cached_pose_error_m": 0.01863161596436304,
+    "first_qpos_error": 1.2618581661259028e-18,
+    "max_qpos_error": 0.18017548003368963,
+    "early_qpos_errors": [
+      1.2618581661259028e-18,
+      5.56539768352251e-17,
+      5.332260032123671e-18,
+      1.1135452783954723e-16,
+      1.112665808761854e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in tomato_sauce_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 0,
+    "demo": "demo_3",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 260,
+    "cached_pose_error_m": 0.019690538407658453,
+    "first_qpos_error": 2.692067541612219e-18,
+    "max_qpos_error": 1.3704203341737338e-06,
+    "early_qpos_errors": [
+      2.692067541612219e-18,
+      4.247357589262643e-18,
+      2.7972072609854124e-17,
+      2.9552644586719074e-17,
+      2.9368218893342335e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in tomato_sauce_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 0,
+    "demo": "demo_4",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 287,
+    "cached_pose_error_m": 0.0068893948885260245,
+    "first_qpos_error": 2.2684591952064173e-18,
+    "max_qpos_error": 0.1634380866474571,
+    "early_qpos_errors": [
+      2.2684591952064173e-18,
+      3.986175481522517e-18,
+      7.387878166590388e-18,
+      9.618704561545753e-18,
+      7.024520011350569e-18
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in tomato_sauce_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 0,
+    "demo": "demo_5",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 306,
+    "cached_pose_error_m": 0.014846466604225667,
+    "first_qpos_error": 0.0017817878265735869,
+    "max_qpos_error": 0.12823219499262745,
+    "early_qpos_errors": [
+      0.0017817878265735869,
+      0.004911337103193397,
+      0.007281623822058445,
+      0.008943588466241895,
+      0.010298045550272677
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in tomato_sauce_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 0,
+    "demo": "demo_6",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 250,
+    "cached_pose_error_m": 0.02578235267961967,
+    "first_qpos_error": 7.054703264827656e-18,
+    "max_qpos_error": 3.214443768108655e-07,
+    "early_qpos_errors": [
+      7.054703264827656e-18,
+      1.6692739786964854e-16,
+      2.365622198526169e-16,
+      1.704131381058017e-16,
+      1.246933951405897e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in tomato_sauce_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 0,
+    "demo": "demo_7",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 301,
+    "cached_pose_error_m": 0.008438514183444752,
+    "first_qpos_error": 2.1294099458546006e-18,
+    "max_qpos_error": 0.0038053059344059915,
+    "early_qpos_errors": [
+      2.1294099458546006e-18,
+      7.730267857322022e-17,
+      1.2181305532819428e-16,
+      4.624473989727072e-16,
+      6.40160215551802e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in tomato_sauce_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 0,
+    "demo": "demo_8",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 285,
+    "cached_pose_error_m": 0.013827322262919928,
+    "first_qpos_error": 3.945682582021927e-18,
+    "max_qpos_error": 5.602862618352485e-05,
+    "early_qpos_errors": [
+      3.945682582021927e-18,
+      6.184171751407833e-16,
+      1.7230021917520893e-15,
+      3.1781722436600828e-15,
+      5.803389116048231e-15
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in tomato_sauce_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 0,
+    "demo": "demo_9",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 219,
+    "cached_pose_error_m": 0.037774497053304996,
+    "first_qpos_error": 4.479885697812314e-18,
+    "max_qpos_error": 0.0012161345025571732,
+    "early_qpos_errors": [
+      4.479885697812314e-18,
+      1.573696823884283e-16,
+      2.36140159008117e-16,
+      3.2593568212928946e-10,
+      6.056256861846453e-10
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in tomato_sauce_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 1,
+    "demo": "demo_0",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 247,
+    "cached_pose_error_m": 0.01628968362021992,
+    "first_qpos_error": 2.5196699000054363e-18,
+    "max_qpos_error": 0.019337898690207654,
+    "early_qpos_errors": [
+      2.5196699000054363e-18,
+      5.608804115057524e-17,
+      9.760822773227342e-10,
+      1.804138035375722e-09,
+      2.2982007120042866e-09
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in cream_cheese_1 basket_1_contain_region)": true,
+      "(in butter_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 1,
+    "demo": "demo_1",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 241,
+    "cached_pose_error_m": 0.017585862975463825,
+    "first_qpos_error": 0.0018905491406982547,
+    "max_qpos_error": 0.04456480147098882,
+    "early_qpos_errors": [
+      0.0018905491406982547,
+      0.005222273895248445,
+      0.009003743492426318,
+      0.012911800278594721,
+      0.016685678211932023
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in cream_cheese_1 basket_1_contain_region)": true,
+      "(in butter_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 1,
+    "demo": "demo_2",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 235,
+    "cached_pose_error_m": 0.01597432825170193,
+    "first_qpos_error": 0.0008136133922616518,
+    "max_qpos_error": 0.21616139022916353,
+    "early_qpos_errors": [
+      0.0008136133922616518,
+      0.002241556369794454,
+      0.0037806121194297513,
+      0.0051507539661157795,
+      0.006004205909940973
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in cream_cheese_1 basket_1_contain_region)": true,
+      "(in butter_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 1,
+    "demo": "demo_3",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 276,
+    "cached_pose_error_m": 0.02079765650594854,
+    "first_qpos_error": 9.65473684963496e-10,
+    "max_qpos_error": 0.10891452084101286,
+    "early_qpos_errors": [
+      9.65473684963496e-10,
+      1.8094963694488595e-09,
+      2.094329802454854e-09,
+      2.218629787462689e-09,
+      2.2760403690699406e-09
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in cream_cheese_1 basket_1_contain_region)": true,
+      "(in butter_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 1,
+    "demo": "demo_4",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 233,
+    "cached_pose_error_m": 0.012121944111561422,
+    "first_qpos_error": 3.934776362724537e-18,
+    "max_qpos_error": 0.00024550888607906,
+    "early_qpos_errors": [
+      3.934776362724537e-18,
+      5.601799714192325e-17,
+      4.67895719324046e-18,
+      1.474470544896232e-17,
+      1.1664771249262602e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in cream_cheese_1 basket_1_contain_region)": true,
+      "(in butter_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 1,
+    "demo": "demo_5",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 268,
+    "cached_pose_error_m": 0.012941562375490274,
+    "first_qpos_error": 1.1885716123989658e-16,
+    "max_qpos_error": 0.0006049671343667518,
+    "early_qpos_errors": [
+      1.1885716123989658e-16,
+      1.3115577737168706e-16,
+      1.339685870586582e-16,
+      1.3371560472290783e-16,
+      1.7142561416076802e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in cream_cheese_1 basket_1_contain_region)": true,
+      "(in butter_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 1,
+    "demo": "demo_6",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 279,
+    "cached_pose_error_m": 0.01845765670317403,
+    "first_qpos_error": 2.3997802902777215e-18,
+    "max_qpos_error": 0.14577400783144345,
+    "early_qpos_errors": [
+      2.3997802902777215e-18,
+      1.464621525599636e-17,
+      1.4700726637681266e-16,
+      2.8480851749067474e-16,
+      3.0263816313486205e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in cream_cheese_1 basket_1_contain_region)": true,
+      "(in butter_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 1,
+    "demo": "demo_7",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 236,
+    "cached_pose_error_m": 0.011277122325282085,
+    "first_qpos_error": 3.7589321718176004e-10,
+    "max_qpos_error": 6.612621272825147e-05,
+    "early_qpos_errors": [
+      3.7589321718176004e-10,
+      6.860441168274483e-10,
+      1.0148249699401682e-09,
+      1.2669935574934586e-09,
+      1.393148218612976e-09
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in cream_cheese_1 basket_1_contain_region)": true,
+      "(in butter_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 1,
+    "demo": "demo_8",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 219,
+    "cached_pose_error_m": 0.009682377723179125,
+    "first_qpos_error": 0.00042206792026444194,
+    "max_qpos_error": 0.06848081970663736,
+    "early_qpos_errors": [
+      0.00042206792026444194,
+      0.0011532175782914462,
+      0.0019269166312230585,
+      0.002638410283896107,
+      0.003174930468523624
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in cream_cheese_1 basket_1_contain_region)": true,
+      "(in butter_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 1,
+    "demo": "demo_9",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 246,
+    "cached_pose_error_m": 0.025945336924570867,
+    "first_qpos_error": 3.778576687804244e-18,
+    "max_qpos_error": 0.00014227551939746368,
+    "early_qpos_errors": [
+      3.778576687804244e-18,
+      1.272557097288021e-16,
+      2.295473191025438e-16,
+      2.409433930773019e-16,
+      1.984728229230579e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in cream_cheese_1 basket_1_contain_region)": true,
+      "(in butter_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 2,
+    "demo": "demo_0",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 261,
+    "cached_pose_error_m": 0.014427213883543398,
+    "first_qpos_error": 0.00017464395346879596,
+    "max_qpos_error": 0.02763958580711335,
+    "early_qpos_errors": [
+      0.00017464395346879596,
+      0.00047366349055604564,
+      0.0007464877435298466,
+      0.0008855434401802425,
+      0.0009604571448785865
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(turnon flat_stove_1)": true,
+      "(on moka_pot_1 flat_stove_1_cook_region)": true
+    }
+  },
+  {
+    "task_id": 2,
+    "demo": "demo_1",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 268,
+    "cached_pose_error_m": 0.005319297020266488,
+    "first_qpos_error": 3.53379088500403e-19,
+    "max_qpos_error": 0.0001680631521759066,
+    "early_qpos_errors": [
+      3.53379088500403e-19,
+      3.7800411304017745e-19,
+      4.032036305543165e-18,
+      4.30655573901265e-18,
+      4.27783364986071e-18
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(turnon flat_stove_1)": true,
+      "(on moka_pot_1 flat_stove_1_cook_region)": true
+    }
+  },
+  {
+    "task_id": 2,
+    "demo": "demo_2",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 268,
+    "cached_pose_error_m": 0.008700589241311308,
+    "first_qpos_error": 3.62518290444263e-18,
+    "max_qpos_error": 1.3306912521621736e-06,
+    "early_qpos_errors": [
+      3.62518290444263e-18,
+      3.857940086295702e-17,
+      1.6535981201444697e-16,
+      4.83046151262042e-16,
+      4.833944197795758e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(turnon flat_stove_1)": true,
+      "(on moka_pot_1 flat_stove_1_cook_region)": true
+    }
+  },
+  {
+    "task_id": 2,
+    "demo": "demo_3",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 274,
+    "cached_pose_error_m": 0.01778088060385097,
+    "first_qpos_error": 3.2383392528061494e-10,
+    "max_qpos_error": 2.7003807219292826e-08,
+    "early_qpos_errors": [
+      3.2383392528061494e-10,
+      5.921210110600558e-10,
+      6.385322156956487e-10,
+      7.308773362341719e-10,
+      9.18854936526208e-10
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(turnon flat_stove_1)": true,
+      "(on moka_pot_1 flat_stove_1_cook_region)": true
+    }
+  },
+  {
+    "task_id": 2,
+    "demo": "demo_4",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 234,
+    "cached_pose_error_m": 0.01579685340891914,
+    "first_qpos_error": 6.853709613769102e-19,
+    "max_qpos_error": 3.050417476381696e-08,
+    "early_qpos_errors": [
+      6.853709613769102e-19,
+      6.090275175790342e-18,
+      6.975124370899736e-18,
+      7.257296209651689e-18,
+      8.22482872694153e-18
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(turnon flat_stove_1)": true,
+      "(on moka_pot_1 flat_stove_1_cook_region)": true
+    }
+  },
+  {
+    "task_id": 2,
+    "demo": "demo_5",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 288,
+    "cached_pose_error_m": 0.008774851471994033,
+    "first_qpos_error": 1.292340324637032e-18,
+    "max_qpos_error": 0.037319388393347266,
+    "early_qpos_errors": [
+      1.292340324637032e-18,
+      1.111005984530771e-16,
+      2.225118813422523e-16,
+      2.245883470946417e-16,
+      2.2461598866453853e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(turnon flat_stove_1)": true,
+      "(on moka_pot_1 flat_stove_1_cook_region)": true
+    }
+  },
+  {
+    "task_id": 2,
+    "demo": "demo_6",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 296,
+    "cached_pose_error_m": 0.011980959343068203,
+    "first_qpos_error": 0.0008209195197759828,
+    "max_qpos_error": 0.22365654754737957,
+    "early_qpos_errors": [
+      0.0008209195197759828,
+      0.0021911066323335973,
+      0.0033218383598781313,
+      0.004143866551916232,
+      0.004697918488418374
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(turnon flat_stove_1)": true,
+      "(on moka_pot_1 flat_stove_1_cook_region)": true
+    }
+  },
+  {
+    "task_id": 2,
+    "demo": "demo_7",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 250,
+    "cached_pose_error_m": 0.018400959329754846,
+    "first_qpos_error": 2.599954237855777e-18,
+    "max_qpos_error": 0.000604283167961896,
+    "early_qpos_errors": [
+      2.599954237855777e-18,
+      1.6655654050691935e-18,
+      2.3266972057301798e-18,
+      4.369794877708848e-18,
+      3.251818040732995e-10
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(turnon flat_stove_1)": true,
+      "(on moka_pot_1 flat_stove_1_cook_region)": true
+    }
+  },
+  {
+    "task_id": 2,
+    "demo": "demo_8",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 264,
+    "cached_pose_error_m": 0.016338357718928085,
+    "first_qpos_error": 3.5832018272630275e-18,
+    "max_qpos_error": 0.006138858046808501,
+    "early_qpos_errors": [
+      3.5832018272630275e-18,
+      5.420916781218213e-18,
+      1.0679798941444688e-17,
+      3.6488594074201583e-17,
+      1.245938719622733e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(turnon flat_stove_1)": true,
+      "(on moka_pot_1 flat_stove_1_cook_region)": true
+    }
+  },
+  {
+    "task_id": 2,
+    "demo": "demo_9",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 252,
+    "cached_pose_error_m": 0.017063093670892728,
+    "first_qpos_error": 0.0013726882882412735,
+    "max_qpos_error": 0.06353276049320353,
+    "early_qpos_errors": [
+      0.0013726882882412735,
+      0.0037756619945438757,
+      0.006581617380980079,
+      0.009549680356804912,
+      0.01236093853157913
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(turnon flat_stove_1)": true,
+      "(on moka_pot_1 flat_stove_1_cook_region)": true
+    }
+  },
+  {
+    "task_id": 3,
+    "demo": "demo_0",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 249,
+    "cached_pose_error_m": 0.014050614855023735,
+    "first_qpos_error": 0.0010520164084747484,
+    "max_qpos_error": 0.07065983374333322,
+    "early_qpos_errors": [
+      0.0010520164084747484,
+      0.0028540659433477313,
+      0.004724781731655281,
+      0.006355580220815331,
+      0.007327715080076434
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(close white_cabinet_1_bottom_region)": true,
+      "(in akita_black_bowl_1 white_cabinet_1_bottom_region)": true
+    }
+  },
+  {
+    "task_id": 3,
+    "demo": "demo_1",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 217,
+    "cached_pose_error_m": 0.02311963150976675,
+    "first_qpos_error": 0.002812822764785343,
+    "max_qpos_error": 0.07593210537898963,
+    "early_qpos_errors": [
+      0.002812822764785343,
+      0.007650014769534718,
+      0.0129846713473108,
+      0.018443453361293858,
+      0.023750575865692996
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(close white_cabinet_1_bottom_region)": true,
+      "(in akita_black_bowl_1 white_cabinet_1_bottom_region)": true
+    }
+  },
+  {
+    "task_id": 3,
+    "demo": "demo_2",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 188,
+    "cached_pose_error_m": 0.014068644841504071,
+    "first_qpos_error": 3.4932122806843825e-18,
+    "max_qpos_error": 1.8719563217325362e-08,
+    "early_qpos_errors": [
+      3.4932122806843825e-18,
+      3.474959391405008e-18,
+      6.430320480389688e-17,
+      1.5152809718746407e-16,
+      1.3855897259433947e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(close white_cabinet_1_bottom_region)": true,
+      "(in akita_black_bowl_1 white_cabinet_1_bottom_region)": true
+    }
+  },
+  {
+    "task_id": 3,
+    "demo": "demo_3",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 218,
+    "cached_pose_error_m": 0.0037807724812828785,
+    "first_qpos_error": 1.7392935414672204e-17,
+    "max_qpos_error": 0.026244838843695113,
+    "early_qpos_errors": [
+      1.7392935414672204e-17,
+      7.84831010332503e-18,
+      6.224293795635181e-18,
+      5.1907855420715054e-18,
+      7.32677954142963e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(close white_cabinet_1_bottom_region)": true,
+      "(in akita_black_bowl_1 white_cabinet_1_bottom_region)": true
+    }
+  },
+  {
+    "task_id": 3,
+    "demo": "demo_4",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 259,
+    "cached_pose_error_m": 0.020724863173417447,
+    "first_qpos_error": 8.470257886726556e-18,
+    "max_qpos_error": 0.20185424659840728,
+    "early_qpos_errors": [
+      8.470257886726556e-18,
+      6.8776166940760475e-18,
+      1.1173957724075972e-16,
+      1.2516906234956865e-16,
+      4.554406765853318e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(close white_cabinet_1_bottom_region)": true,
+      "(in akita_black_bowl_1 white_cabinet_1_bottom_region)": true
+    }
+  },
+  {
+    "task_id": 3,
+    "demo": "demo_5",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 226,
+    "cached_pose_error_m": 0.020712271020359812,
+    "first_qpos_error": 2.4124425526801974e-17,
+    "max_qpos_error": 2.752425148626073e-07,
+    "early_qpos_errors": [
+      2.4124425526801974e-17,
+      1.5515285293121492e-17,
+      3.0321909913379646e-17,
+      4.3818793137002886e-17,
+      4.5623489793018124e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(close white_cabinet_1_bottom_region)": true,
+      "(in akita_black_bowl_1 white_cabinet_1_bottom_region)": true
+    }
+  },
+  {
+    "task_id": 3,
+    "demo": "demo_6",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 230,
+    "cached_pose_error_m": 0.01781925384298942,
+    "first_qpos_error": 1.1250585146237103e-17,
+    "max_qpos_error": 4.0791633280450575e-08,
+    "early_qpos_errors": [
+      1.1250585146237103e-17,
+      1.4393650648128327e-17,
+      2.4177052527295502e-17,
+      2.9323412086018865e-17,
+      3.699191988309008e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(close white_cabinet_1_bottom_region)": true,
+      "(in akita_black_bowl_1 white_cabinet_1_bottom_region)": true
+    }
+  },
+  {
+    "task_id": 3,
+    "demo": "demo_7",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 223,
+    "cached_pose_error_m": 0.00833745731020116,
+    "first_qpos_error": 0.00027028448162242773,
+    "max_qpos_error": 0.01491784506190565,
+    "early_qpos_errors": [
+      0.00027028448162242773,
+      0.0007366387729718677,
+      0.0011312450805978404,
+      0.0013500923833407383,
+      0.0014687747175015154
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(close white_cabinet_1_bottom_region)": true,
+      "(in akita_black_bowl_1 white_cabinet_1_bottom_region)": true
+    }
+  },
+  {
+    "task_id": 3,
+    "demo": "demo_8",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 247,
+    "cached_pose_error_m": 0.021296812340255572,
+    "first_qpos_error": 0.0001237128385189697,
+    "max_qpos_error": 0.04861297744793533,
+    "early_qpos_errors": [
+      0.0001237128385189697,
+      0.00017685152850402934,
+      0.00017873680131581874,
+      0.00017878723258402934,
+      0.00017879413503284514
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(close white_cabinet_1_bottom_region)": true,
+      "(in akita_black_bowl_1 white_cabinet_1_bottom_region)": true
+    }
+  },
+  {
+    "task_id": 3,
+    "demo": "demo_9",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 230,
+    "cached_pose_error_m": 0.015130084351211208,
+    "first_qpos_error": 0.0008391370375570743,
+    "max_qpos_error": 0.06915200408712473,
+    "early_qpos_errors": [
+      0.0008391370375570743,
+      0.0021460220162023464,
+      0.0033601616463841168,
+      0.004310739530944549,
+      0.004739946301180622
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(close white_cabinet_1_bottom_region)": true,
+      "(in akita_black_bowl_1 white_cabinet_1_bottom_region)": true
+    }
+  },
+  {
+    "task_id": 4,
+    "demo": "demo_0",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 225,
+    "cached_pose_error_m": 0.012328560602806711,
+    "first_qpos_error": 2.53078498480852e-18,
+    "max_qpos_error": 7.880075635469516e-09,
+    "early_qpos_errors": [
+      2.53078498480852e-18,
+      3.0650223344904078e-18,
+      5.309008112654234e-18,
+      1.3837730582353442e-11,
+      2.536503254956692e-11
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on white_yellow_mug_1 plate_2)": true
+    }
+  },
+  {
+    "task_id": 4,
+    "demo": "demo_1",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 253,
+    "cached_pose_error_m": 0.012445913370576362,
+    "first_qpos_error": 2.0044329940330557e-18,
+    "max_qpos_error": 1.4978122426725637e-07,
+    "early_qpos_errors": [
+      2.0044329940330557e-18,
+      3.278855919699269e-17,
+      1.862765707132277e-17,
+      4.5881564764706594e-17,
+      1.1853338658965492e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on white_yellow_mug_1 plate_2)": false
+    }
+  },
+  {
+    "task_id": 4,
+    "demo": "demo_2",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 279,
+    "cached_pose_error_m": 0.013431281680517281,
+    "first_qpos_error": 6.45243028474656e-05,
+    "max_qpos_error": 0.0800403309096767,
+    "early_qpos_errors": [
+      6.45243028474656e-05,
+      0.00015752223188427881,
+      0.0002462547175003243,
+      0.0003566706666521576,
+      0.0005026766810406739
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on white_yellow_mug_1 plate_2)": true
+    }
+  },
+  {
+    "task_id": 4,
+    "demo": "demo_3",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 269,
+    "cached_pose_error_m": 0.007135354236151639,
+    "first_qpos_error": 0.0013592805448984545,
+    "max_qpos_error": 0.025613090957613664,
+    "early_qpos_errors": [
+      0.0013592805448984545,
+      0.00368903097479175,
+      0.005022984833807446,
+      0.00552192028487299,
+      0.005674316540294781
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on white_yellow_mug_1 plate_2)": true
+    }
+  },
+  {
+    "task_id": 4,
+    "demo": "demo_4",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 246,
+    "cached_pose_error_m": 0.022961626518102907,
+    "first_qpos_error": 1.5164467996671414e-17,
+    "max_qpos_error": 2.8813048294075858e-05,
+    "early_qpos_errors": [
+      1.5164467996671414e-17,
+      5.569565881232458e-11,
+      1.053715500541584e-10,
+      1.2112085649915348e-10,
+      1.2817542310510745e-10
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on white_yellow_mug_1 plate_2)": true
+    }
+  },
+  {
+    "task_id": 4,
+    "demo": "demo_5",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 249,
+    "cached_pose_error_m": 0.024033492465686937,
+    "first_qpos_error": 1.99968789814696e-18,
+    "max_qpos_error": 0.002579998717670105,
+    "early_qpos_errors": [
+      1.99968789814696e-18,
+      8.604903319275483e-18,
+      2.3505699455015604e-17,
+      5.4284554832303015e-17,
+      2.54956386831904e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on white_yellow_mug_1 plate_2)": true
+    }
+  },
+  {
+    "task_id": 4,
+    "demo": "demo_6",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 254,
+    "cached_pose_error_m": 0.015550052809089327,
+    "first_qpos_error": 0.0010564945732550336,
+    "max_qpos_error": 0.22548685011496422,
+    "early_qpos_errors": [
+      0.0010564945732550336,
+      0.0029139186134333485,
+      0.004873706538179921,
+      0.00676133675396455,
+      0.0084985037068572
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on white_yellow_mug_1 plate_2)": true
+    }
+  },
+  {
+    "task_id": 4,
+    "demo": "demo_7",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 253,
+    "cached_pose_error_m": 0.00446014659667696,
+    "first_qpos_error": 1.4852464381379035e-17,
+    "max_qpos_error": 1.4855124234789377e-06,
+    "early_qpos_errors": [
+      1.4852464381379035e-17,
+      1.2547407314562239e-17,
+      4.6581140360938045e-18,
+      2.6426559121657298e-17,
+      1.8634381216594973e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on white_yellow_mug_1 plate_2)": true
+    }
+  },
+  {
+    "task_id": 4,
+    "demo": "demo_8",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 223,
+    "cached_pose_error_m": 0.012463487414061761,
+    "first_qpos_error": 1.3428046628494624e-16,
+    "max_qpos_error": 2.4108913342869236e-09,
+    "early_qpos_errors": [
+      1.3428046628494624e-16,
+      3.068712863773563e-17,
+      1.883225706583323e-16,
+      1.1496732955900808e-16,
+      6.593977984981896e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on white_yellow_mug_1 plate_2)": true
+    }
+  },
+  {
+    "task_id": 4,
+    "demo": "demo_9",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 256,
+    "cached_pose_error_m": 0.004948592657361279,
+    "first_qpos_error": 6.360698660816433e-05,
+    "max_qpos_error": 0.03720297607586908,
+    "early_qpos_errors": [
+      6.360698660816433e-05,
+      0.00017312812665824182,
+      0.00033331032012671585,
+      0.0004852065238273792,
+      0.0006396655161218684
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on white_yellow_mug_1 plate_2)": true
+    }
+  },
+  {
+    "task_id": 5,
+    "demo": "demo_0",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 223,
+    "cached_pose_error_m": 0.009554374279299305,
+    "first_qpos_error": 3.6970913427784204e-18,
+    "max_qpos_error": 0.020084629331666565,
+    "early_qpos_errors": [
+      3.6970913427784204e-18,
+      6.009006543483429e-18,
+      5.645028438955984e-18,
+      5.595736600024503e-18,
+      7.698925870026438e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in black_book_1 desk_caddy_1_back_contain_region)": true
+    }
+  },
+  {
+    "task_id": 5,
+    "demo": "demo_1",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 176,
+    "cached_pose_error_m": 0.014361641724343925,
+    "first_qpos_error": 3.1695476241834955e-18,
+    "max_qpos_error": 6.3483490530886225e-09,
+    "early_qpos_errors": [
+      3.1695476241834955e-18,
+      2.1594659083646477e-18,
+      3.0428390245935695e-18,
+      2.6065405620274356e-18,
+      6.146804423237517e-18
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in black_book_1 desk_caddy_1_back_contain_region)": true
+    }
+  },
+  {
+    "task_id": 5,
+    "demo": "demo_2",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 169,
+    "cached_pose_error_m": 0.010161242294633822,
+    "first_qpos_error": 9.33829399463464e-19,
+    "max_qpos_error": 8.88525814853246e-09,
+    "early_qpos_errors": [
+      9.33829399463464e-19,
+      2.373807168423205e-18,
+      1.1113170553405997e-16,
+      1.1113251333261092e-16,
+      1.1113491642420415e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in black_book_1 desk_caddy_1_back_contain_region)": true
+    }
+  },
+  {
+    "task_id": 5,
+    "demo": "demo_3",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 174,
+    "cached_pose_error_m": 0.007479217068942029,
+    "first_qpos_error": 1.5899564906111117e-17,
+    "max_qpos_error": 5.875745687063133e-09,
+    "early_qpos_errors": [
+      1.5899564906111117e-17,
+      7.994611080077682e-18,
+      1.607367556990354e-18,
+      3.7929563720675954e-10,
+      1.7003762485621092e-10
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in black_book_1 desk_caddy_1_back_contain_region)": true
+    }
+  },
+  {
+    "task_id": 5,
+    "demo": "demo_4",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 159,
+    "cached_pose_error_m": 0.020137555031873908,
+    "first_qpos_error": 2.7775772953720266e-17,
+    "max_qpos_error": 2.7686607006612532e-06,
+    "early_qpos_errors": [
+      2.7775772953720266e-17,
+      2.8871196434557234e-17,
+      3.9661441415151524e-17,
+      7.5993195826526e-17,
+      7.596003991385307e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in black_book_1 desk_caddy_1_back_contain_region)": true
+    }
+  },
+  {
+    "task_id": 5,
+    "demo": "demo_5",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 162,
+    "cached_pose_error_m": 0.013592985237786176,
+    "first_qpos_error": 1.926591050343168e-18,
+    "max_qpos_error": 4.0321910564027955e-09,
+    "early_qpos_errors": [
+      1.926591050343168e-18,
+      2.9773744611403195e-18,
+      3.495660164481401e-18,
+      6.746309596308635e-18,
+      1.1939680384555765e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in black_book_1 desk_caddy_1_back_contain_region)": true
+    }
+  },
+  {
+    "task_id": 5,
+    "demo": "demo_6",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 178,
+    "cached_pose_error_m": 0.01847844703264304,
+    "first_qpos_error": 3.2852800860570675e-18,
+    "max_qpos_error": 4.73280803629956e-09,
+    "early_qpos_errors": [
+      3.2852800860570675e-18,
+      1.435701875690948e-17,
+      4.930862136464698e-17,
+      2.5705335453051897e-17,
+      1.612361115909154e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in black_book_1 desk_caddy_1_back_contain_region)": true
+    }
+  },
+  {
+    "task_id": 5,
+    "demo": "demo_7",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 189,
+    "cached_pose_error_m": 0.01264342582834393,
+    "first_qpos_error": 0.0003862200261867343,
+    "max_qpos_error": 0.08901909355551095,
+    "early_qpos_errors": [
+      0.0003862200261867343,
+      0.0010818496897022907,
+      0.0018725289102600978,
+      0.002556865702927324,
+      0.003022323017839863
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in black_book_1 desk_caddy_1_back_contain_region)": true
+    }
+  },
+  {
+    "task_id": 5,
+    "demo": "demo_8",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 205,
+    "cached_pose_error_m": 0.014415262918830897,
+    "first_qpos_error": 1.1102251699841671e-16,
+    "max_qpos_error": 5.0982284152782406e-09,
+    "early_qpos_errors": [
+      1.1102251699841671e-16,
+      1.1863792540843226e-16,
+      1.7995732279113228e-16,
+      7.164746263873496e-10,
+      1.3242178097319746e-09
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in black_book_1 desk_caddy_1_back_contain_region)": true
+    }
+  },
+  {
+    "task_id": 5,
+    "demo": "demo_9",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 151,
+    "cached_pose_error_m": 0.021357624871661575,
+    "first_qpos_error": 2.943609156105078e-18,
+    "max_qpos_error": 0.004137426713184447,
+    "early_qpos_errors": [
+      2.943609156105078e-18,
+      9.849097729427298e-18,
+      7.853512240160437e-18,
+      7.54555851077337e-17,
+      3.0944239021384827e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in black_book_1 desk_caddy_1_back_contain_region)": true
+    }
+  },
+  {
+    "task_id": 6,
+    "demo": "demo_0",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 192,
+    "cached_pose_error_m": 0.018567079804780093,
+    "first_qpos_error": 1.3569123720369831e-17,
+    "max_qpos_error": 6.6526322822731915e-06,
+    "early_qpos_errors": [
+      1.3569123720369831e-17,
+      1.628953618099923e-17,
+      1.6258915829464796e-17,
+      2.6695528261267474e-17,
+      3.4210176602059585e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on chocolate_pudding_1 living_room_table_plate_right_region)": true
+    }
+  },
+  {
+    "task_id": 6,
+    "demo": "demo_1",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 315,
+    "cached_pose_error_m": 0.0053486137811501735,
+    "first_qpos_error": 0.0015301137632427655,
+    "max_qpos_error": 0.11085969425855573,
+    "early_qpos_errors": [
+      0.0015301137632427655,
+      0.0041834390133701094,
+      0.007008481921964589,
+      0.009831339429838335,
+      0.012530690509845043
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on chocolate_pudding_1 living_room_table_plate_right_region)": true
+    }
+  },
+  {
+    "task_id": 6,
+    "demo": "demo_2",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 242,
+    "cached_pose_error_m": 0.005863021008144168,
+    "first_qpos_error": 1.892471479744615e-17,
+    "max_qpos_error": 1.3806904974002411e-05,
+    "early_qpos_errors": [
+      1.892471479744615e-17,
+      5.5104235022248154e-18,
+      7.758590493899297e-18,
+      6.818311265065571e-18,
+      2.5677171251771122e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on chocolate_pudding_1 living_room_table_plate_right_region)": true
+    }
+  },
+  {
+    "task_id": 6,
+    "demo": "demo_3",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 229,
+    "cached_pose_error_m": 0.009180168889431893,
+    "first_qpos_error": 7.471510912511206e-18,
+    "max_qpos_error": 3.7672758790143035e-07,
+    "early_qpos_errors": [
+      7.471510912511206e-18,
+      8.416999730131306e-18,
+      8.602364831327177e-18,
+      2.890103591146842e-17,
+      3.727723112345589e-10
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on chocolate_pudding_1 living_room_table_plate_right_region)": true
+    }
+  },
+  {
+    "task_id": 6,
+    "demo": "demo_4",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 252,
+    "cached_pose_error_m": 0.010769499455626287,
+    "first_qpos_error": 2.2773292053216552e-18,
+    "max_qpos_error": 4.871041808188738e-07,
+    "early_qpos_errors": [
+      2.2773292053216552e-18,
+      2.4235334618490874e-18,
+      8.119450213206104e-18,
+      3.4071492286920393e-17,
+      3.0977435330973433e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on chocolate_pudding_1 living_room_table_plate_right_region)": true
+    }
+  },
+  {
+    "task_id": 6,
+    "demo": "demo_5",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 216,
+    "cached_pose_error_m": 0.02239089094728549,
+    "first_qpos_error": 1.8548173904929336e-18,
+    "max_qpos_error": 0.029159304714588104,
+    "early_qpos_errors": [
+      1.8548173904929336e-18,
+      7.673404476948318e-18,
+      3.102906622795477e-17,
+      5.625363454339548e-17,
+      5.1038377029745755e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on chocolate_pudding_1 living_room_table_plate_right_region)": true
+    }
+  },
+  {
+    "task_id": 6,
+    "demo": "demo_6",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 217,
+    "cached_pose_error_m": 0.006677555547793584,
+    "first_qpos_error": 2.725547564276294e-18,
+    "max_qpos_error": 7.145394305627869e-07,
+    "early_qpos_errors": [
+      2.725547564276294e-18,
+      3.3976310858207393e-18,
+      3.827419595878877e-17,
+      7.411537019424376e-17,
+      7.596845679255428e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on chocolate_pudding_1 living_room_table_plate_right_region)": true
+    }
+  },
+  {
+    "task_id": 6,
+    "demo": "demo_7",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 195,
+    "cached_pose_error_m": 0.036520677213170816,
+    "first_qpos_error": 1.2744997306842235e-17,
+    "max_qpos_error": 0.023931294926355505,
+    "early_qpos_errors": [
+      1.2744997306842235e-17,
+      8.36399192536937e-17,
+      1.5630616154030313e-16,
+      7.717002100061151e-17,
+      3.9260732710505727e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on chocolate_pudding_1 living_room_table_plate_right_region)": true
+    }
+  },
+  {
+    "task_id": 6,
+    "demo": "demo_8",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 290,
+    "cached_pose_error_m": 0.0057887770550884435,
+    "first_qpos_error": 1.1947680303568456e-18,
+    "max_qpos_error": 1.9956304598831048e-06,
+    "early_qpos_errors": [
+      1.1947680303568456e-18,
+      7.305548405046836e-18,
+      9.022164368651321e-18,
+      2.1497685554651016e-17,
+      2.478920511393741e-10
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on chocolate_pudding_1 living_room_table_plate_right_region)": true
+    }
+  },
+  {
+    "task_id": 6,
+    "demo": "demo_9",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 207,
+    "cached_pose_error_m": 0.024418537269199944,
+    "first_qpos_error": 2.1603265805458475e-18,
+    "max_qpos_error": 1.0943672309867823e-08,
+    "early_qpos_errors": [
+      2.1603265805458475e-18,
+      5.972968247940322e-18,
+      1.13076587786215e-17,
+      1.4115539513488286e-17,
+      1.3700274868807015e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on porcelain_mug_1 plate_1)": true,
+      "(on chocolate_pudding_1 living_room_table_plate_right_region)": true
+    }
+  },
+  {
+    "task_id": 7,
+    "demo": "demo_0",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 231,
+    "cached_pose_error_m": 0.01838826024940449,
+    "first_qpos_error": 1.3571936493805236e-18,
+    "max_qpos_error": 6.417272511662786e-07,
+    "early_qpos_errors": [
+      1.3571936493805236e-18,
+      8.372945190509625e-10,
+      1.5611413943552832e-09,
+      1.812155102325426e-09,
+      1.9239090095933057e-09
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in cream_cheese_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 7,
+    "demo": "demo_1",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 279,
+    "cached_pose_error_m": 0.00304552448500289,
+    "first_qpos_error": 2.5304347370503217e-18,
+    "max_qpos_error": 2.8054246727597438e-05,
+    "early_qpos_errors": [
+      2.5304347370503217e-18,
+      3.8637482470228247e-10,
+      7.105430129835288e-10,
+      8.268311734683441e-10,
+      8.917227524810992e-10
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in cream_cheese_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 7,
+    "demo": "demo_2",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 235,
+    "cached_pose_error_m": 0.02217060197182453,
+    "first_qpos_error": 1.5938312524292628e-18,
+    "max_qpos_error": 2.805875872550134e-07,
+    "early_qpos_errors": [
+      1.5938312524292628e-18,
+      1.1637949969051271e-17,
+      1.4658598125063648e-17,
+      3.67752708180578e-17,
+      2.7652843109865768e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in cream_cheese_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 7,
+    "demo": "demo_3",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 268,
+    "cached_pose_error_m": 0.020596169281466098,
+    "first_qpos_error": 0.0014815530160739087,
+    "max_qpos_error": 0.08815832050409529,
+    "early_qpos_errors": [
+      0.0014815530160739087,
+      0.004013234586374007,
+      0.00577914533576267,
+      0.006966933051806017,
+      0.007942557912095492
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in cream_cheese_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 7,
+    "demo": "demo_4",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 280,
+    "cached_pose_error_m": 0.02344959468424934,
+    "first_qpos_error": 2.826554763971865e-17,
+    "max_qpos_error": 0.28429704625460367,
+    "early_qpos_errors": [
+      2.826554763971865e-17,
+      1.152303766127921e-16,
+      1.1669016553264288e-16,
+      1.1351862794342793e-16,
+      1.1307118257033838e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in cream_cheese_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 7,
+    "demo": "demo_5",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 239,
+    "cached_pose_error_m": 0.010910007320957864,
+    "first_qpos_error": 1.7553434464039236e-10,
+    "max_qpos_error": 1.5169910356881955e-06,
+    "early_qpos_errors": [
+      1.7553434464039236e-10,
+      3.220514071690723e-10,
+      3.6760751251025933e-10,
+      3.87321843006234e-10,
+      3.969037506543731e-10
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in cream_cheese_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 7,
+    "demo": "demo_6",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 216,
+    "cached_pose_error_m": 0.008371730299097876,
+    "first_qpos_error": 3.1359854461529723e-10,
+    "max_qpos_error": 4.118893731238024e-05,
+    "early_qpos_errors": [
+      3.1359854461529723e-10,
+      5.989257638039126e-10,
+      7.196640632727201e-10,
+      7.9370455598949e-10,
+      8.457830468014144e-10
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in cream_cheese_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 7,
+    "demo": "demo_7",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 269,
+    "cached_pose_error_m": 0.030588320460283105,
+    "first_qpos_error": 0.0008203368181613389,
+    "max_qpos_error": 0.3846372681052526,
+    "early_qpos_errors": [
+      0.0008203368181613389,
+      0.002144014426096941,
+      0.003606715499318328,
+      0.005233293132673539,
+      0.006871283920912185
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in cream_cheese_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 7,
+    "demo": "demo_8",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 263,
+    "cached_pose_error_m": 0.020013294320231634,
+    "first_qpos_error": 1.4015359168231136e-17,
+    "max_qpos_error": 0.48236875712072713,
+    "early_qpos_errors": [
+      1.4015359168231136e-17,
+      2.2191635970220648e-17,
+      2.497079250144962e-17,
+      2.49787668419937e-17,
+      4.452659567020883e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in cream_cheese_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 7,
+    "demo": "demo_9",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 253,
+    "cached_pose_error_m": 0.011339217029337784,
+    "first_qpos_error": 2.0436591323753582e-18,
+    "max_qpos_error": 6.790540189801044e-07,
+    "early_qpos_errors": [
+      2.0436591323753582e-18,
+      5.907371976768589e-18,
+      8.682982681515222e-18,
+      4.212662686438302e-18,
+      4.878189180078766e-18
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in alphabet_soup_1 basket_1_contain_region)": true,
+      "(in cream_cheese_1 basket_1_contain_region)": true
+    }
+  },
+  {
+    "task_id": 8,
+    "demo": "demo_0",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 446,
+    "cached_pose_error_m": 0.013962958545178577,
+    "first_qpos_error": 1.3882394693024797e-17,
+    "max_qpos_error": 2.1997824085975664e-08,
+    "early_qpos_errors": [
+      1.3882394693024797e-17,
+      1.388822887648278e-17,
+      6.970373482561768e-18,
+      1.1102339128548137e-16,
+      1.112410163601762e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on moka_pot_1 flat_stove_1_cook_region)": true,
+      "(on moka_pot_2 flat_stove_1_cook_region)": true,
+      "(turnon flat_stove_1)": true
+    }
+  },
+  {
+    "task_id": 8,
+    "demo": "demo_1",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 428,
+    "cached_pose_error_m": 0.017341472388738406,
+    "first_qpos_error": 2.775574913673203e-17,
+    "max_qpos_error": 1.586835259808626e-07,
+    "early_qpos_errors": [
+      2.775574913673203e-17,
+      3.009854484721221e-17,
+      3.6430715446917296e-17,
+      3.576619438869302e-17,
+      4.2527467001038443e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on moka_pot_1 flat_stove_1_cook_region)": true,
+      "(on moka_pot_2 flat_stove_1_cook_region)": true,
+      "(turnon flat_stove_1)": true
+    }
+  },
+  {
+    "task_id": 8,
+    "demo": "demo_2",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 377,
+    "cached_pose_error_m": 0.024167955208448087,
+    "first_qpos_error": 2.7811918069513165e-17,
+    "max_qpos_error": 7.736890010301328e-09,
+    "early_qpos_errors": [
+      2.7811918069513165e-17,
+      2.9000557188456236e-17,
+      2.974181502254297e-17,
+      5.675982924533558e-17,
+      5.848339862193024e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on moka_pot_1 flat_stove_1_cook_region)": true,
+      "(on moka_pot_2 flat_stove_1_cook_region)": true,
+      "(turnon flat_stove_1)": true
+    }
+  },
+  {
+    "task_id": 8,
+    "demo": "demo_3",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 411,
+    "cached_pose_error_m": 0.014752651151658098,
+    "first_qpos_error": 3.2042853028752675e-19,
+    "max_qpos_error": 0.07733590728018283,
+    "early_qpos_errors": [
+      3.2042853028752675e-19,
+      1.472189602642628e-17,
+      2.9644792343793436e-17,
+      2.0235189053862504e-17,
+      4.5403680746882774e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on moka_pot_1 flat_stove_1_cook_region)": true,
+      "(on moka_pot_2 flat_stove_1_cook_region)": true,
+      "(turnon flat_stove_1)": true
+    }
+  },
+  {
+    "task_id": 8,
+    "demo": "demo_4",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 410,
+    "cached_pose_error_m": 0.012188766279023456,
+    "first_qpos_error": 5.8237673900207e-18,
+    "max_qpos_error": 0.000442083708371568,
+    "early_qpos_errors": [
+      5.8237673900207e-18,
+      7.415074302289256e-18,
+      1.8836608635958673e-10,
+      3.5295264656850593e-10,
+      4.4101536328177715e-10
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on moka_pot_1 flat_stove_1_cook_region)": true,
+      "(on moka_pot_2 flat_stove_1_cook_region)": true,
+      "(turnon flat_stove_1)": true
+    }
+  },
+  {
+    "task_id": 8,
+    "demo": "demo_5",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 367,
+    "cached_pose_error_m": 0.010394938011746877,
+    "first_qpos_error": 3.899296210320175e-17,
+    "max_qpos_error": 6.075886133512327e-08,
+    "early_qpos_errors": [
+      3.899296210320175e-17,
+      6.743729640316924e-17,
+      5.163222829547429e-16,
+      5.203165854266243e-16,
+      5.207539960739578e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on moka_pot_1 flat_stove_1_cook_region)": true,
+      "(on moka_pot_2 flat_stove_1_cook_region)": true,
+      "(turnon flat_stove_1)": true
+    }
+  },
+  {
+    "task_id": 8,
+    "demo": "demo_6",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 409,
+    "cached_pose_error_m": 0.0077849799575651826,
+    "first_qpos_error": 3.8934448198378765e-18,
+    "max_qpos_error": 4.703505107162923e-07,
+    "early_qpos_errors": [
+      3.8934448198378765e-18,
+      4.252003879709205e-18,
+      7.205384317212503e-18,
+      6.558739779929716e-10,
+      1.2064088992007837e-09
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on moka_pot_1 flat_stove_1_cook_region)": true,
+      "(on moka_pot_2 flat_stove_1_cook_region)": true,
+      "(turnon flat_stove_1)": true
+    }
+  },
+  {
+    "task_id": 8,
+    "demo": "demo_7",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 356,
+    "cached_pose_error_m": 0.00852852433140596,
+    "first_qpos_error": 3.810108483061075e-18,
+    "max_qpos_error": 0.08119323148131756,
+    "early_qpos_errors": [
+      3.810108483061075e-18,
+      5.305850411253012e-18,
+      8.334529902067547e-17,
+      1.1132046533288455e-16,
+      1.389784483447271e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on moka_pot_1 flat_stove_1_cook_region)": true,
+      "(on moka_pot_2 flat_stove_1_cook_region)": true,
+      "(turnon flat_stove_1)": true
+    }
+  },
+  {
+    "task_id": 8,
+    "demo": "demo_8",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 362,
+    "cached_pose_error_m": 0.015400571438531683,
+    "first_qpos_error": 9.349317717372017e-18,
+    "max_qpos_error": 3.2062132693226966e-08,
+    "early_qpos_errors": [
+      9.349317717372017e-18,
+      1.2052638366110003e-16,
+      1.7461916199674283e-16,
+      1.933039158120489e-16,
+      2.1199382572892848e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on moka_pot_1 flat_stove_1_cook_region)": true,
+      "(on moka_pot_2 flat_stove_1_cook_region)": true,
+      "(turnon flat_stove_1)": true
+    }
+  },
+  {
+    "task_id": 8,
+    "demo": "demo_9",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 372,
+    "cached_pose_error_m": 0.02826598420990603,
+    "first_qpos_error": 1.7607317925438087e-18,
+    "max_qpos_error": 0.004213826701038716,
+    "early_qpos_errors": [
+      1.7607317925438087e-18,
+      3.5118828755531304e-18,
+      1.512547193652476e-17,
+      2.8874935148323476e-17,
+      4.612408730564108e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(on moka_pot_1 flat_stove_1_cook_region)": true,
+      "(on moka_pot_2 flat_stove_1_cook_region)": true,
+      "(turnon flat_stove_1)": true
+    }
+  },
+  {
+    "task_id": 9,
+    "demo": "demo_0",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 317,
+    "cached_pose_error_m": 0.0189838971137001,
+    "first_qpos_error": 4.008656782511721e-18,
+    "max_qpos_error": 0.17629968793188472,
+    "early_qpos_errors": [
+      4.008656782511721e-18,
+      2.3404385498108427e-17,
+      2.460465421797137e-10,
+      4.583995156718798e-10,
+      4.078295894299476e-10
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": true
+    }
+  },
+  {
+    "task_id": 9,
+    "demo": "demo_1",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 237,
+    "cached_pose_error_m": 0.024331209268178066,
+    "first_qpos_error": 1.2474319523061358e-18,
+    "max_qpos_error": 3.060540288426489e-08,
+    "early_qpos_errors": [
+      1.2474319523061358e-18,
+      1.6669713764266556e-17,
+      4.4784855972441883e-17,
+      6.355379808135231e-17,
+      1.7890616603817017e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": true
+    }
+  },
+  {
+    "task_id": 9,
+    "demo": "demo_2",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 260,
+    "cached_pose_error_m": 0.021093346210695214,
+    "first_qpos_error": 4.200595147734094e-18,
+    "max_qpos_error": 8.825408348111196e-08,
+    "early_qpos_errors": [
+      4.200595147734094e-18,
+      4.844845128464451e-18,
+      8.0561459910421e-18,
+      4.038592197344367e-17,
+      7.230238594270323e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": true
+    }
+  },
+  {
+    "task_id": 9,
+    "demo": "demo_3",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 404,
+    "cached_pose_error_m": 0.019713753192308368,
+    "first_qpos_error": 1.485207965224692e-18,
+    "max_qpos_error": 2.026914153451562e-07,
+    "early_qpos_errors": [
+      1.485207965224692e-18,
+      2.838417390654583e-18,
+      1.5020461118880494e-17,
+      3.058706624259774e-17,
+      5.961045256065103e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": true
+    }
+  },
+  {
+    "task_id": 9,
+    "demo": "demo_4",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 353,
+    "cached_pose_error_m": 0.021616728418030744,
+    "first_qpos_error": 2.7800477123529874e-17,
+    "max_qpos_error": 2.216993259462877e-08,
+    "early_qpos_errors": [
+      2.7800477123529874e-17,
+      2.780967984493323e-17,
+      5.554446815904144e-17,
+      4.802985558798522e-16,
+      5.468826936494568e-16
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": true
+    }
+  },
+  {
+    "task_id": 9,
+    "demo": "demo_5",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 282,
+    "cached_pose_error_m": 0.033675890105329426,
+    "first_qpos_error": 1.295822446599928e-09,
+    "max_qpos_error": 2.961306442261433e-08,
+    "early_qpos_errors": [
+      1.295822446599928e-09,
+      2.243248438952067e-09,
+      2.533435536687539e-09,
+      1.981388714506401e-09,
+      4.304945607029945e-09
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": true
+    }
+  },
+  {
+    "task_id": 9,
+    "demo": "demo_6",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 306,
+    "cached_pose_error_m": 0.019051881230417927,
+    "first_qpos_error": 5.650413500951909e-18,
+    "max_qpos_error": 4.199137056541005e-07,
+    "early_qpos_errors": [
+      5.650413500951909e-18,
+      1.420633689847382e-17,
+      3.700204848907253e-18,
+      4.12470362464723e-18,
+      1.2581060061575297e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": true
+    }
+  },
+  {
+    "task_id": 9,
+    "demo": "demo_7",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": null,
+    "cached_pose_error_m": 0.024135404471658548,
+    "first_qpos_error": 1.0853556412957887e-18,
+    "max_qpos_error": 1.086231947918208,
+    "early_qpos_errors": [
+      1.0853556412957887e-18,
+      2.0897178664363708e-17,
+      2.101903300148087e-17,
+      1.9983133218666376e-17,
+      1.898459492947386e-17
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": false
+    }
+  },
+  {
+    "task_id": 9,
+    "demo": "demo_8",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 302,
+    "cached_pose_error_m": 0.0194690061363186,
+    "first_qpos_error": 0.0021356058062131974,
+    "max_qpos_error": 0.3672822435487003,
+    "early_qpos_errors": [
+      0.0021356058062131974,
+      0.005870043800740971,
+      0.010095934091018978,
+      0.014473956957825173,
+      0.018567905750361307
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": true
+    }
+  },
+  {
+    "task_id": 9,
+    "demo": "demo_9",
+    "variant": "sync_arm_open",
+    "mujoco": "2.3.7",
+    "robosuite": "1.4.1",
+    "success_step": 292,
+    "cached_pose_error_m": 0.017511485125634312,
+    "first_qpos_error": 0.0014116210983982406,
+    "max_qpos_error": 0.386577970788254,
+    "early_qpos_errors": [
+      0.0014116210983982406,
+      0.0037527055460616476,
+      0.005774001204871874,
+      0.006590944991612024,
+      0.006735356807678389
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": true
+    }
+  }
+]

@@ -91,13 +91,21 @@ def humanize_object(name: str) -> str:
     if m:
         base, region = m.group(1).replace("_", " "), m.group(2)
         region = region.replace("_region", "").replace("_", " ").strip()
+        if region in ("bottom", "middle", "top") and "cabinet" in base:
+            return f"{region} drawer of the {base}"
         if region in ("contain", "", "top side", "top"):
             return base
         if region.endswith("side"):
             return f"{region} of the {base}"
         if region in ("heating", "cook"):
             return base
+        if region.endswith("contain"):
+            return f"{region.removesuffix('contain').strip()} compartment of the {base}".strip()
         return f"{region} of the {base}"
+    # LIBERO's placement sites can have no numbered object in their identifier.
+    m = re.search(r"_plate_(left|right)_region$", n)
+    if m:
+        return f"{m.group(1)} side of the plate"
     return _SUFFIX.sub("", n).replace("_", " ")
 
 
@@ -116,10 +124,11 @@ _PRED_TEXT = {
 }
 
 
-def predicate_text(pred: Sequence[str]) -> str:
+def predicate_text(pred: Sequence[str], names: Optional[dict[str, str]] = None) -> str:
     name = pred[0].lower()
-    a = humanize_object(pred[1]) if len(pred) > 1 else ""
-    b = humanize_object(pred[2]) if len(pred) > 2 else ""
+    names = names or {}
+    a = names.get(pred[1], humanize_object(pred[1])) if len(pred) > 1 else ""
+    b = names.get(pred[2], humanize_object(pred[2])) if len(pred) > 2 else ""
     tmpl = _PRED_TEXT.get(name)
     if tmpl is None:
         return f"{name}({', '.join(pred[1:])})"
@@ -143,24 +152,49 @@ class Stage:
     predicate: Optional[tuple] = None # goal predicate this stage is (or belongs to)
 
 
-def stages_from_goal(goal: list[tuple[str, ...]]) -> list[Stage]:
+def stages_from_goal(goal: list[tuple[str, ...]], names: Optional[dict[str, str]] = None) -> list[Stage]:
+    names = names or {}
     if len(goal) >= 2:
-        return [Stage(i, predicate_text(p), "predicate", tuple(p)) for i, p in enumerate(goal)]
+        # BDDL conjunction order is not a plan: e.g. the drawer task lists Close
+        # before In. Put contents inside before asking the model to close it.
+        pending, ordered = list(goal), []
+        while pending:
+            for idx, p in enumerate(pending):
+                if p[0] == "close" and any(q[0] == "in" and
+                        (q[2] == p[1] or q[2].startswith(p[1] + "_")) for q in pending):
+                    continue
+                ordered.append(pending.pop(idx))
+                break
+            else:
+                raise ValueError("cyclic stage dependencies")
+        return [Stage(i, predicate_text(p, names), "predicate", tuple(p)) for i, p in enumerate(ordered)]
     (p,) = goal
-    a = humanize_object(p[1]) if len(p) > 1 else "object"
-    b = humanize_object(p[2]) if len(p) > 2 else "target"
+    a = names.get(p[1], humanize_object(p[1])) if len(p) > 1 else "object"
+    b = names.get(p[2], humanize_object(p[2])) if len(p) > 2 else "target"
     texts = {
         "reach": f"move the gripper to the {a}",
         "grasp": f"grasp and lift the {a}",
         "transport": f"carry the {a} to the {b}",
-        "place": predicate_text(p),
+        "place": predicate_text(p, names),
         "release": f"release the {a} and move the gripper away",
     }
     return [Stage(i, texts[ph], f"motion:{ph}", tuple(p)) for i, ph in enumerate(MOTION_PHASES)]
 
 
 def stages_from_bddl(text: str) -> list[Stage]:
-    return stages_from_goal(bddl_goal_predicates(text))
+    # Keep distinct same-type objects distinguishable using their named initial regions.
+    # The identifiers in predicates remain exactly as the simulator expects.
+    init = _find(parse_sexpr(text), ":init") or []
+    names = {}
+    for pred in init[1:]:
+        if len(pred) != 3 or str(pred[0]).lower() != "on":
+            continue
+        obj, region = pred[1].lower(), pred[2].lower()
+        base = _SUFFIX.sub("", obj)
+        for side in ("left", "right"):
+            if region.endswith(f"_{base}_{side}_region") or region.endswith(f"_{base}_{side}_init_region"):
+                names[obj] = f"{side} {humanize_object(obj)}"
+    return stages_from_goal(bddl_goal_predicates(text), names)
 
 
 def render_stage_list(stages: Sequence[Stage], done: Sequence[bool], current: Optional[int]) -> str:

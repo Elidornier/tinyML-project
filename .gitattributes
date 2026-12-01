@@ -1,0 +1,3 @@
+# Generated simulator evidence is retained, but collapsed in code review by default.
+logs/person3/** linguist-generated=true
+logs/demo_stage_timelines.json linguist-generated=true

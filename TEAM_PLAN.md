@@ -87,10 +87,10 @@ Final timing runs have shadow mode disabled. Run shadow planning and judging sep
   added to the current roll/pitch/yaw. Width > 0 opens fully, < 0 closes fully, 0 holds. Anything that is not exactly
   this schema is a parse failure.
 - [x] [P2] Step budget: 520 native steps per episode for `libero_10`, at most 100 per action.
-- [ ] [P3] Pose executor moves the EE by the commanded delta (± tolerance), and gripper open/close signs are right.
-  **The executor is now PEAR's own `MotionController` (`stagecompact/pear_controller.py`). It has not been run in the
-  simulator yet: rerun notebook A section 2 before gate 2.**
-- [ ] [P3] The oracle's per-predicate checks agree with `_check_success` on demo replays.
+- [x] [P3] Pose executor moves the EE by the commanded delta (± tolerance), and gripper open/close signs are right.
+  **The executor is now PEAR's own `MotionController` (`stagecompact/pear_controller.py`). Validated on task 0/init 0: all 8
+  pose/gripper probes passed. See the 2026-11-30 Person 3 findings below.**
+- [x] [P3] The oracle's per-predicate checks agree with `_check_success` on demo replays.
 - [x] [P1] `cached_tokens` is reported and high (>90%) within a stage, which checks our prefix-cache accounting.
   Probe on an H200: a follow-up turn has 96.1% of the previous prompt + output cached (see *Findings*, 2026-11-30).
   Still to see on real episodes: the gate check reports it per episode.
@@ -185,3 +185,124 @@ xhigh (~3,200 generated tokens a round) and ~54 tok/s per stream with 4 workers,
 40-round episode is ~40 min. 10 episodes on 4 workers is 3 waves: ~2–2.5 h per job plus the 11-minute load, so about
 2.5 GPU-hours per condition and ~7.5 per person. Episodes over ~110 rounds would not finish a wave inside the 6 h limit;
 the job then needs a resubmit (it resumes).
+
+### 2026-11-30, Person 3 (simulator and stage oracle)
+
+Validated on Apple Silicon macOS, Python 3.11.1, robosuite 1.4.1, MuJoCo 3.2.3,
+NumPy 1.26.4. LIBERO source `8f1084e3132a39270c3a13ebe37270a43ece2a01`.
+Commands and interpretation: `docs/PERSON3.md`; measured evidence: `logs/person3/`.
+
+- **All 10 task inventories checked** against LIBERO's parsed goals. Fixed ambiguous
+  left/right plate and moka-pot names, applied the same visual-side convention as
+  the task instruction, and put the bowl-in-drawer stage before closing the drawer.
+- **8/8 pose/gripper checks passed**, task 0/init 0/seed 0. Full 3D positional errors
+  for x +5 cm, y -3 cm, z +5 cm, yaw +0.3 rad were 0.384, 0.624, 0.922, 0.403 mm;
+  rotation errors 0.0101, 0.0006, 0.0038, 0.0055 rad. Closing changed the gap from
+  7.82 to 0.40 cm; reopening from 0.31 to 7.60 cm. Hold checks also passed.
+  Camera checks produced both labelled 512×512 PNG observations.
+- **Recorded-state oracle validation: 100/100 demos, 26,538 sampled states,
+  zero disagreements** between the conjunction of goal predicates and `_check_success`.
+  The saved scene XML is restored and asset paths are localized. Source dataset
+  revision and the exact ten demos per task are in `dataset_manifest.json`.
+- **Initial free-running native-action replay (before the follow-up fix): 81/100 successes**, 26,758 checked states,
+  zero oracle disagreements. This diagnostic remains below 100% on the local
+  simulator; it does not establish deterministic action replay on ORCD. Use the
+  recorded-state trajectories for the reference stage timings.
+- **Book motion phases fixed using contact checks.** The demonstrated grasp is about
+  10.6 cm from the book centre; the old 6/10 cm cutoffs missed reach/grasp. Reach,
+  grasp/lift, transport and placement now have distinct completion times. Release
+  requires no gripper contact; it is unobserved before LIBERO reports success in
+  all ten book demos, and remains `null` rather than being invented at success.
+- Fixed `numpy.bool_` values that crashed JSON logging in the single-goal shadow
+  run. Fixed the mock controller's repeated-close loop when a wide held object kept
+  the gap above 6 cm. Goals already true at reset (the stove in task 8) are marked
+  initially done without generating a progress note or compaction.
+
+**Mock pipeline (CPU simulator, synthetic model output; not PEAR results):**
+
+| Condition | Episodes | Outcomes | Compactions | Fallbacks |
+|---|---:|---|---:|---:|
+| full_history | 30 | {'context_limit': 29, 'success': 1} | 0 | 0 |
+| drop_reasoning | 30 | {'step_budget': 28, 'success': 2} | 0 | 0 |
+| stage_compaction | 30 | {'step_budget': 28, 'success': 2} | 11 | 93 |
+
+All 90 episode IDs are present exactly once; no error/unparseable outcomes. The
+report pipeline is exercised under `logs/person3/mock_report/`. The nine book
+smoke episodes were rerun after the contact-oracle fix; all other task episodes
+use the same final simulator behavior. The 43-test suite passed.
+
+**Recorded-state timing (mean first-true time / success time; per-task n=10):**
+
+| Task | Stage fractions in inventory order |
+|---:|---|
+| 0 | 0.514, 1.000 |
+| 1 | 0.546, 1.000 |
+| 2 | 0.351, 1.000 |
+| 3 | 0.618, 1.000 |
+| 4 | 0.462, 1.000 |
+| 5 | 0.349, 0.427, 0.820, 1.000, unobserved |
+| 6 | 0.505, 1.000 |
+| 7 | 0.495, 1.000 |
+| 8 | 1.000, 0.470, 0.000 |
+| 9 | 0.584, 1.000 |
+
+Fractions are completion times, not exclusive durations; complete per-step truth,
+actual boundary order and segment fractions are in `logs/demo_stage_timelines.json`.
+Motion phases are contact/geometry heuristics; goal predicates reuse LIBERO's evaluator.
+
+**Final runs remain pending.** No ORCD job or model inference was launched. Person 3
+owns init **2** once Person 1 opens the relevant gates. Local P3 validation does not
+open gate 1 or gate 2 and does not replace the xhigh BF16 pilot.
+
+
+### 2026-11-30, Person 3 follow-up: why 19 native-action replays failed
+
+The official source has terminal reward/done labels for all 100 sampled episodes,
+and the recorded-state check independently reaches the official goal in all 100.
+These are human teleoperation demonstrations; no learned policy is used in replay.
+
+**Confirmed initialization bug:** restoring qpos/qvel did not update the OSC's cached
+pose or position/orientation targets. The pre-replay cached tool pose was centimetres
+away from the restored pose. `restore_demo_controller` now forces an update and
+resets its goals immediately after the initial state is restored. Recorded actions
+are unchanged; no intermediate recorded state is forced in action mode.
+
+**Version compatibility also matters:** keeping robosuite at 1.4.1 and applying the
+same code fix in both MuJoCo versions gave the following measured results:
+
+| Replay configuration | Successful sampled episodes |
+|---|---:|
+| Previous reset, MuJoCo 3.2.3 | 81/100 |
+| Corrected controller initialization, MuJoCo 3.2.3 | 90/100 |
+| Corrected controller initialization, MuJoCo 2.3.7 | 99/100 |
+
+All 19 originally failing cases passed through the actual corrected
+`demo_stage_timeline(..., replay_mode="actions")` API in the 2.3.7 environment.
+The full 100-episode comparison also checks for regressions in previously successful
+cases. The latest counts and each original failure's outcome are recorded in
+`logs/person3/replay_followup_summary.json`; complete comparisons are alongside it.
+
+The saved state also omits Panda's incremental gripper command. An explicit-open
+ablation is retained separately (99/100 on MuJoCo 2.3.7; 88/100 on 3.2.3). Since
+finger position does not prove the actuator's previous command, the default keeps
+the environment's reset command rather than guessing. This setting is identical for
+every episode; no case-specific recovery actions or resynchronization are used.
+
+`requirements-demo-replay.txt` pins a separate MuJoCo 2.3.7 environment for this
+historical-data check; the PEAR evaluation environment retains its existing settings.
+This demonstrates a replay compatibility issue, not a defect in the learning model
+or proof that MuJoCo's newer physics is incorrect. The dataset metadata does not
+identify the exact original MuJoCo build. The exact recorded trajectory need not be
+bitwise identical even when its goal is reached.
+
+`diagnose_replay.py` reproduces the initialization comparisons. The downloader now
+also retains available reward/done arrays for provenance. All 46 tests pass, including
+a regression that verifies action replay only restores the first state and forwards
+the recorded actions unchanged. ORCD model experiments remain pending.
+
+The full corrected 2.3.7 run still has one failure: task 9/demo_0. It was successful
+in the old 3.2.3 run, so the 19-case recovery is not a claim that every sampled demo
+is now reliable. All 100 must be considered together: the current result is 99/100.
+The remaining replay places the mug inside but fails the microwave-door close goal.
+An explicit-open gripper command recovers demo_0 but makes demo_7 fail instead; that
+ablation also scores 99/100. We do not choose initialization separately per demo.

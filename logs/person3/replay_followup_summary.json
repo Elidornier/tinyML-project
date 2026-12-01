@@ -1,0 +1,231 @@
+{
+  "date": "2026-11-30",
+  "dataset": {
+    "repo": "yifengzhu-hf/LIBERO-datasets",
+    "revision": "f13aa24a3da8c43c7225569f28c562979fa0e35a",
+    "terminal_success_labels": 100
+  },
+  "model_invoked": false,
+  "robosuite": "1.4.1",
+  "baseline": {
+    "mujoco": "3.2.3",
+    "episodes": 100,
+    "successes": 81
+  },
+  "controller_fix_mujoco323": {
+    "episodes": 100,
+    "successes": 90,
+    "failures": [
+      {
+        "task_id": 0,
+        "demo": "demo_0"
+      },
+      {
+        "task_id": 0,
+        "demo": "demo_6"
+      },
+      {
+        "task_id": 0,
+        "demo": "demo_8"
+      },
+      {
+        "task_id": 3,
+        "demo": "demo_2"
+      },
+      {
+        "task_id": 8,
+        "demo": "demo_1"
+      },
+      {
+        "task_id": 8,
+        "demo": "demo_3"
+      },
+      {
+        "task_id": 8,
+        "demo": "demo_7"
+      },
+      {
+        "task_id": 9,
+        "demo": "demo_0"
+      },
+      {
+        "task_id": 9,
+        "demo": "demo_3"
+      },
+      {
+        "task_id": 9,
+        "demo": "demo_6"
+      }
+    ]
+  },
+  "controller_fix_mujoco237": {
+    "episodes": 100,
+    "successes": 99,
+    "failures": [
+      {
+        "task_id": 9,
+        "demo": "demo_0"
+      }
+    ]
+  },
+  "original_failures": 19,
+  "original_failures_recovered": 19,
+  "tests_passed": 46,
+  "default_gripper_command": null,
+  "protocol": "Restore recorded XML and initial state once; synchronize OSC cache and targets; replay original native actions unchanged without state forcing.",
+  "source_sha256": {
+    "stagecompact/libero_env.py": "26b571d5cc728c6523b4b158965fc17073c4bdeff510970b580d1e8e27b09a71",
+    "scripts/diagnose_replay.py": "8a8728309ab5cf14ee1f68aade90fe3172373fd27cdd47b1ca5177188ae4e409",
+    "scripts/validate_simulator.py": "9540d3e915c0832ed0ffceffc6f24a1965519801c663d4e704b4aac26c8c78d2"
+  },
+  "recovered_original19_mujoco323": 15,
+  "per_case": [
+    {
+      "task_id": 0,
+      "demo": "demo_3",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 0,
+      "demo": "demo_8",
+      "before": false,
+      "fixed_mujoco323": false,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 2,
+      "demo": "demo_0",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 3,
+      "demo": "demo_2",
+      "before": false,
+      "fixed_mujoco323": false,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 3,
+      "demo": "demo_6",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 3,
+      "demo": "demo_8",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 4,
+      "demo": "demo_0",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 4,
+      "demo": "demo_6",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 6,
+      "demo": "demo_0",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 6,
+      "demo": "demo_8",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 7,
+      "demo": "demo_0",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 7,
+      "demo": "demo_5",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 8,
+      "demo": "demo_1",
+      "before": false,
+      "fixed_mujoco323": false,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 8,
+      "demo": "demo_8",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 9,
+      "demo": "demo_4",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 9,
+      "demo": "demo_6",
+      "before": false,
+      "fixed_mujoco323": false,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 9,
+      "demo": "demo_7",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 9,
+      "demo": "demo_8",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    },
+    {
+      "task_id": 9,
+      "demo": "demo_9",
+      "before": false,
+      "fixed_mujoco323": true,
+      "fixed_mujoco237": true
+    }
+  ],
+  "remaining_failure": {
+    "task_id": 9,
+    "demo": "demo_0",
+    "cup_inside": true,
+    "microwave_closed": false,
+    "door_angle_rad": -0.8311449468096355,
+    "recorded_final_door_angle_rad": 0.0007551180749466013,
+    "explanation": "Default replay leaves the cup inside but the door open; a globally open initial gripper command recovers this case but loses demo_7. Initial hidden commands are not saved, and replay is sensitive to these settings and the physics version. No per-case initialization is used."
+  },
+  "additional_version_probe": {
+    "mujoco": "2.3.3",
+    "cases": "microwave demo_0 and demo_7 only",
+    "artifact": "replay_microwave233.json"
+  }
+}

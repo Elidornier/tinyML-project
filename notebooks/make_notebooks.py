@@ -38,7 +38,7 @@ os.environ['MUJOCO_GL'] = 'egl'; os.environ['PYOPENGL_PLATFORM'] = 'egl'
 os.environ['TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD'] = '1'
 if not os.path.exists('/content/LIBERO'):
     !git clone -q --depth 1 https://github.com/Lifelong-Robot-Learning/LIBERO.git /content/LIBERO
-!pip -q install "robosuite==1.4.1" "bddl==1.0.1" mujoco easydict cloudpickle gym imageio h5py
+!pip -q install "numpy<2" "robosuite==1.4.1" "bddl==1.0.1" "mujoco==3.2.3" easydict cloudpickle gym imageio h5py
 !pip -q install --no-deps -e /content/LIBERO
 sys.path.insert(0, '/content/LIBERO')
 from stagecompact.libero_env import setup_libero_config, list_tasks
@@ -49,92 +49,55 @@ for t in list_tasks(): print(t['task_id'], t['n_init_states'], t['language'])
 # ------------------------------------------------------------------------------------------------ A
 A = nb([
     (MD, r'''
-# Person A — Simulator, stage oracle, pose executor  (CPU runtime is fine)
+# Person 3 — Simulator, stage oracle, pose executor (CPU)
 
-Goal: everything between the model's JSON action and LIBERO works, and the stage checker is correct.
-Deliverables (put numbers in `TEAM_PLAN.md` → "Findings"):
-1. Stage lists for all 10 LIBERO-Long tasks (check the text reads well).
-2. Pose executor sanity: a +5 cm x command moves the EE ≈5 cm; rotation and gripper signs.
-3. Demo replay: per demo, the sim step at which each goal predicate first holds → validates the oracle and gives **stage-length fractions** (how much of an episode stage 1 takes).
-4. Mock pipeline smoke run (all 3 conditions, no GPU) → logs for Person D.
+Runs the reproducible validation CLI. Outputs: stage inventory for all 10 tasks,
+8 asserted pose/gripper checks, per-step oracle comparisons on 10 demos per task,
+stage timing, and 90 mock episodes for Person 4.
+See `docs/PERSON3.md`. Mock outcomes are pipeline diagnostics, not model results.
 '''),
     SETUP_REPO, SETUP_LIBERO,
-    (MD, "## 1. Stages per task"),
+    (MD, "## 1. Stage inventory and pose executor (base frame; numerical tolerances)"),
     (PY, r'''
-from stagecompact.libero_env import LiberoLongEnv, EnvConfig
-envs = {}
-for tid in range(10):
-    e = LiberoLongEnv(tid, EnvConfig(include_images=False))
-    print(f'--- task {tid}: {e.instruction}')
-    print('    goal:', e.goal)
-    for s in e.stages(): print('   ', s.idx + 1, s.kind, '|', s.text)
-    e.close()
+import subprocess, json
+OUT = f'{LOGS}/person3'
+subprocess.run([sys.executable, f'{REPO}/scripts/validate_simulator.py',
+    '--libero-root', '/content/LIBERO', '--out', OUT, '--sections', 'stages', 'pose'],
+    cwd=REPO, check=True)
+pose = json.load(open(f'{OUT}/pose_executor_checks.json'))
+for row in pose['checks']: print(row)
+assert pose['passed']
 '''),
-    (MD, "## 2. Pose executor sanity checks (CHECK items in libero_env.py)"),
+    (MD, "## 2. Download only actions and simulator states (skip camera images)"),
     (PY, r'''
-import numpy as np
-from stagecompact.actions import EEDelta
-env = LiberoLongEnv(0, EnvConfig())
-obs = env.reset(0, 0)
-for name, d in [('+5cm x', EEDelta(dx=0.05)), ('+5cm z', EEDelta(dz=0.05)), ('-3cm y', EEDelta(dy=-0.03)),
-                ('yaw +0.3', EEDelta(dyaw=0.3)), ('close', EEDelta(dgrip=-1)), ('open', EEDelta(dgrip=1))]:
-    p0, w0 = env.ee_pos().copy(), env.gripper_width()
-    r = env.step(d, 1)
-    print(f'{name:9s} moved {np.round((env.ee_pos()-p0)*100,2)} cm, grip {w0*100:.1f}->{env.gripper_width()*100:.1f} cm, '
-          f'{r.sim_steps} sim steps')
-print(env.state_dict())
+!pip -q install h5py fsspec aiohttp huggingface_hub
+DATA = '/content/libero_demo_subset'   # use a fresh directory for each download
+subprocess.run([sys.executable, f'{REPO}/scripts/download_demo_subset.py',
+    '--out', DATA, '--demos-per-task', '10'], cwd=REPO, check=True)
 '''),
+    (MD, "## 3. Demo replay: oracle agreement, success and timing reported separately"),
     (PY, r'''
-# Look at what the model would see
-import base64, io
-from PIL import Image
-o = env.observation(1)
-display(*[Image.open(io.BytesIO(base64.b64decode(u.split(',')[1]))) for u in o.images])
-print(o.state_text)
+subprocess.run([sys.executable, f'{REPO}/scripts/validate_simulator.py',
+    '--libero-root', '/content/LIBERO', '--datasets-dir', DATA, '--out', OUT,
+    '--sections', 'demos', '--demos-per-task', '10'], cwd=REPO, check=True)
+summary = json.load(open(f'{OUT}/validation_summary.json'))
+print(json.dumps(summary['demo_summary'], indent=2))
+assert summary['oracle_passed']
+# A replay failure can be physics drift. Investigate it; do not label it an oracle mismatch.
 '''),
-    (MD, "## 3. Demo replay → oracle validation + stage timing"),
+    (MD, "## 4. Three conditions × 10 tasks × 3 initial states; report for Person 4"),
     (PY, r'''
-from huggingface_hub import snapshot_download
-# If this repo id moved, use LIBERO's own scripts/download_libero_datasets.py --datasets libero_10
-p = snapshot_download(repo_id='yifengzhu-hf/LIBERO-datasets', repo_type='dataset',
-                      allow_patterns=['libero_10/*'], local_dir='/content/libero_datasets')
-import glob; files = sorted(glob.glob('/content/libero_datasets/libero_10/*.hdf5')); print(len(files), files[:2])
-'''),
-    (PY, r'''
-import json, h5py
-from stagecompact.libero_env import demo_stage_timeline
-rows = []
-tasks = {t['name']: t['task_id'] for t in list_tasks()}
-for f in files:
-    tid = next(v for k, v in tasks.items() if k in f)
-    env = LiberoLongEnv(tid, EnvConfig(include_images=False))
-    with h5py.File(f) as h: demos = sorted(h['data'].keys())[:10]   # 10 demos/task is plenty
-    for dk in demos:
-        r = demo_stage_timeline(env, f, dk); rows.append(r)
-        print(tid, dk, 'success@', r['success_step'], 'stages@', r['stage_first_true'])
-    env.close()
-json.dump(rows, open(f'{LOGS}/demo_stage_timelines.json', 'w'))
-'''),
-    (PY, r'''
-import numpy as np
-ok = [r for r in rows if r['success_step']]
-print(f'replay success {len(ok)}/{len(rows)}')
-for tid in range(10):
-    R = [r for r in ok if r['task_id'] == tid]
-    if not R: continue
-    fr = [[(s or np.nan) / r['success_step'] for s in r['stage_first_true']] for r in R]
-    print(tid, 'stage completion as fraction of episode:', np.round(np.nanmean(fr, 0), 2), R[0]['stages'])
-'''),
-    (MD, "## 4. Mock pipeline smoke run (no model). Text-only for speed; drop `--no-images` once to test image encoding."),
-    (PY, r'''
-for cond in ['full_history', 'drop_reasoning', 'stage_compaction']:
-    !cd {REPO} && python scripts/run_eval.py --condition {cond} --client mock --tasks 0-9 --inits 0-2 \
-        --no-images --shadow --libero-root /content/LIBERO --out {LOGS}/mock_{cond}.jsonl
-'''),
-    (PY, r'''
-!cd {REPO} && python -m stagecompact.analysis.report {LOGS}/mock_*.jsonl --out {LOGS}/mock_report
+subprocess.run([sys.executable, f'{REPO}/scripts/validate_simulator.py',
+    '--libero-root', '/content/LIBERO', '--out', OUT, '--sections', 'smoke'],
+    cwd=REPO, check=True)
+import glob
+subprocess.run([sys.executable, '-m', 'stagecompact.analysis.report',
+    *sorted(glob.glob(f'{OUT}/mock_*.jsonl')), '--out', f'{OUT}/mock_report'],
+    cwd=REPO, check=True)
 '''),
 ])
+
+A["metadata"].pop("accelerator", None)
 
 # ------------------------------------------------------------------------------------------------ B
 B = nb([

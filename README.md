@@ -19,6 +19,8 @@ notebooks/            four Colab notebooks (regenerate with make_notebooks.py)
 tests/                pytest suite with a fake simulator (no MuJoCo, no GPU)
 ```
 
-Quick check on any machine: `pip install numpy matplotlib pytest && python -m pytest -q tests`
+Quick check on any machine: `pip install numpy matplotlib pytest h5py && python -m pytest -q tests`
+
+Person 3 simulator prep: [docs/PERSON3.md](docs/PERSON3.md), or notebook A.
 
 Report from logs: `python -m stagecompact.analysis.report logs/*.jsonl --out results/`

@@ -76,10 +76,14 @@ def run_episode(env: Env, client, policy: ContextPolicy, system_prompt: str,
     stages = env.stages()
     policy.reset(system_prompt, env.instruction, obs, stages)
     tracker = StageTracker(stages, env.stage_holds)
+    initially_done = tracker.update(task_success=False).completed
+    if isinstance(policy, StageCompaction) and initially_done:
+        policy.update_stage_marks(tracker.done, tracker.current)
     cache = PrefixCacheSim(block_size=cfg.block_size)
     ep = EpisodeRecord(episode_id=f"{env.task_id}-{init_idx}-{seed}", condition=policy.name,
                        task_id=env.task_id, task_name=env.task_name, init_idx=init_idx, seed=seed,
-                       stages=[s.text for s in stages], meta={"context_limit": cfg.context_limit})
+                       stages=[s.text for s in stages], meta={"context_limit": cfg.context_limit,
+                                                            "initial_stage_done": initially_done})
     previous_prompt: list[Segment] = []
     previous_prompt_tokens = 0
 

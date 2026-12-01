@@ -1,0 +1,94 @@
+[
+  {
+    "task_id": 9,
+    "demo": "demo_0",
+    "variant": "sync_arm",
+    "mujoco": "3.2.3",
+    "robosuite": "1.4.1",
+    "success_step": null,
+    "cached_pose_error_m": 0.01898389711369989,
+    "first_qpos_error": 0.007626069943432502,
+    "max_qpos_error": 1.382979699635112,
+    "early_qpos_errors": [
+      0.007626069943432502,
+      0.011391601909505021,
+      0.01144511525945614,
+      0.008557839947337281,
+      0.0049701594149696455
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": false
+    }
+  },
+  {
+    "task_id": 9,
+    "demo": "demo_0",
+    "variant": "sync_arm_open",
+    "mujoco": "3.2.3",
+    "robosuite": "1.4.1",
+    "success_step": null,
+    "cached_pose_error_m": 0.01898389711369989,
+    "first_qpos_error": 1.6297431966298906e-06,
+    "max_qpos_error": 0.9824600750968331,
+    "early_qpos_errors": [
+      1.6297431966298906e-06,
+      2.160751506728166e-06,
+      2.308372720026636e-06,
+      2.349271158226775e-06,
+      2.360588230329226e-06
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": false
+    }
+  },
+  {
+    "task_id": 9,
+    "demo": "demo_7",
+    "variant": "sync_arm",
+    "mujoco": "3.2.3",
+    "robosuite": "1.4.1",
+    "success_step": 294,
+    "cached_pose_error_m": 0.024135404471658635,
+    "first_qpos_error": 0.007607035000367099,
+    "max_qpos_error": 0.2833957695276107,
+    "early_qpos_errors": [
+      0.007607035000367099,
+      0.011357499984766041,
+      0.011420559869295872,
+      0.008553732621822366,
+      0.004979517249785663
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": true
+    }
+  },
+  {
+    "task_id": 9,
+    "demo": "demo_7",
+    "variant": "sync_arm_open",
+    "mujoco": "3.2.3",
+    "robosuite": "1.4.1",
+    "success_step": 295,
+    "cached_pose_error_m": 0.024135404471658635,
+    "first_qpos_error": 1.62974319662994e-06,
+    "max_qpos_error": 0.16921607339947736,
+    "early_qpos_errors": [
+      1.62974319662994e-06,
+      2.160751506729328e-06,
+      2.3083727069126853e-06,
+      2.3492711135019795e-06,
+      2.3605881951042053e-06
+    ],
+    "oracle_mismatches": 0,
+    "final_predicates": {
+      "(in white_yellow_mug_1 microwave_1_heating_region)": true,
+      "(close microwave_1)": true
+    }
+  }
+]

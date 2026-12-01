@@ -57,7 +57,7 @@ def test_single_goal_motion_phases():
 
 
 def test_humanize():
-    assert humanize_object("wooden_cabinet_1_bottom_region") == "bottom of the wooden cabinet"
+    assert humanize_object("wooden_cabinet_1_bottom_region") == "bottom drawer of the wooden cabinet"
     assert humanize_object("flat_stove_1_cook_region") == "flat stove"
     assert humanize_object("moka_pot_2") == "moka pot"
 
