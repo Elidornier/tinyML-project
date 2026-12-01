@@ -70,8 +70,9 @@ def main():
     ap.add_argument("--context-limit", type=int, default=DEFAULT_CONTEXT_LIMIT,
                     help="PEAR's max_model_len: 4096 prompt tokens + 256000 response tokens")
     ap.add_argument("--fallback-budget", type=int, default=200_000)
-    ap.add_argument("--max-new-tokens", type=int, default=0,
-                    help="cap per action reply; 0 = none, as PEAR (a reply may use all the context room left)")
+    ap.add_argument("--max-new-tokens", type=int, default=32_768,
+                    help="cap per action reply (the final runs use 32768); 0 = none, as PEAR (a reply may use all "
+                         "the context room left)")
     ap.add_argument("--step-budget", type=int, default=520)
     ap.add_argument("--shadow", action="store_true")
     ap.add_argument("--no-images", action="store_true")

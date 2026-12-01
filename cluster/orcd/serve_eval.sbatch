@@ -24,7 +24,7 @@ INITS=${INITS:-0-3}
 SEED=${SEED:-0}
 WORKERS=${WORKERS:-4}
 MAX_LEN=${MAX_LEN:-260096}                        # PEAR's max_model_len (4096 prompt + 256000 response tokens)
-MAX_NEW=${MAX_NEW:-0}                             # cap per reply; 0 = none, as PEAR
+MAX_NEW=${MAX_NEW:-32768}                         # cap per reply (final runs, for a bounded run time); 0 = none, as PEAR
 SHADOW=${SHADOW:-0}                               # set SHADOW=1 for a separate diagnostic run
 if [[ "$SHADOW" == 1 ]]; then
   RUN_NAME=${RUN_NAME:-shadow_${CONDITION}_${EFFORT}_trial${INITS}}
