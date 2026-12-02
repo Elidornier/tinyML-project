@@ -200,3 +200,11 @@ def test_context_plot_uses_logged_limit_and_labels_old_log_default(tmp_path, mon
     legacy = EpisodeRecord("0-1-0", "full_history", 0, "task", 1, 0)
     plots({"full_history": {e.episode_id: e for e in [episode, legacy]}}, tmp_path)
     assert limits == [(65.536, "Limit (65.536k)"), (260.096, "Default limit for old logs (260.096k)")]
+
+
+def test_task_lists_accept_ranges_and_commas():
+    from scripts.run_eval import rng
+    assert rng("0-9") == list(range(10))
+    assert rng("9") == [9]
+    assert rng("3,5,7,9") == [3, 5, 7, 9]
+    assert rng("0-2,5") == [0, 1, 2, 5]

@@ -33,8 +33,12 @@ RESPONSE FORMAT: End your response with exactly one fenced json block containing
 
 
 def rng(s: str):
-    a, _, b = s.partition("-")
-    return list(range(int(a), int(b or a) + 1))
+    """"0-9", "9" or a comma list of either, e.g. "3,5,7-9"."""
+    out = []
+    for part in s.split(","):
+        a, _, b = part.partition("-")
+        out += range(int(a), int(b or a) + 1)
+    return out
 
 
 def check_shard(path: str, condition: str, expected: set[str], *, complete: bool) -> None:
