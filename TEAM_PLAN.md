@@ -34,8 +34,8 @@ directory everyone can read (then everyone sets `WORK_DIR` in `cluster/orcd/env.
 
 **24-hour deadline (2026-12-01): follow `docs/PHASE2_GUIDE.md`.** It uses Person 1's shared install, so no setup.
 
-**Rerun without the per-reply cap (proposed 2026-12-02): `docs/NOCAP_RERUN.md`.** Same episodes, new log folders
-(`logs/*_xhigh_nocap_init<init>/`), submitted with `cluster/orcd/submit_nocap.sh`. Check with Person 1 before submitting.
+**Rerun without the per-reply cap (approved 2026-12-02): `docs/NOCAP_RERUN.md`.** Only the episodes that ended at
+the 32k cap are rerun, into new log folders (`logs/*_xhigh_nocap_init<init>/`), with `cluster/orcd/submit_nocap.sh`.
 
 Each person owns **one initial state** across all 10 tasks, so each person runs 10 episodes per condition and 30 in total.
 Together that's 40 paired episodes per condition, all with seed 0.

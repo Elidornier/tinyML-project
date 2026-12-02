@@ -208,3 +208,32 @@ def test_task_lists_accept_ranges_and_commas():
     assert rng("9") == [9]
     assert rng("3,5,7,9") == [3, 5, 7, 9]
     assert rng("0-2,5") == [0, 1, 2, 5]
+
+
+def test_nocap_merge_uses_reruns_and_keeps_episodes_the_cap_never_reached(tmp_path, monkeypatch):
+    import scripts.nocap as nocap
+
+    def ep(c, task, outcome="success", last_tokens=300):
+        e = EpisodeRecord(f"{task}-0-0", c, task, "task", 0, 0, outcome=outcome)
+        e.rounds.append(RoundRecord(1, 100, last_tokens))
+        return e
+
+    monkeypatch.setattr(nocap, "LOGS", tmp_path)
+    for c in CONDITIONS:
+        for task in range(10):
+            capped = ep(c, task, "unparseable", nocap.CAP) if task in (3, 5) else ep(c, task)
+            append_episode(tmp_path / f"{c}_xhigh_init0" / "episodes.shard0.jsonl", capped)
+    assert nocap.cap_tasks(0, "drop_reasoning") == [3, 5]
+    for c in CONDITIONS:   # stage_compaction's rerun of task 5 is not finished yet
+        for task in ((3,) if c == "stage_compaction" else (3, 5)):
+            append_episode(tmp_path / f"{c}_xhigh_nocap_init0" / "episodes.shard0.jsonl", ep(c, task, "context_limit"))
+
+    out = tmp_path / "merged"
+    assert nocap.merge([0], out) == 1
+    assert nocap.merge([0], out, paired_only=True) == 0
+    merged = load(sorted(out.glob("*.jsonl")))
+    require_complete(merged, 9)
+    assert merged["full_history"]["3-0-0"].outcome == "context_limit"
+    assert merged["full_history"]["3-0-0"].meta["nocap_source"] == "rerun without cap"
+    assert merged["full_history"]["0-0-0"].meta["nocap_source"] == "capped run, cap never reached"
+    assert "5-0-0" not in merged["full_history"]
