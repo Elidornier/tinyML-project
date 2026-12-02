@@ -33,8 +33,9 @@ The repo is private: cloning from ORCD needs an SSH key on ORCD added to your Gi
 ```bash
 echo 'export WORK_DIR=/orcd/pool/007/jxl26/pear' >> ~/.bashrc && source ~/.bashrc
 ls $WORK_DIR/envs/server/bin/vllm $WORK_DIR/models/PEAR-LIBERO_only/config.json
+$WORK_DIR/envs/server/bin/python -c 'print("server ok")' && $WORK_DIR/envs/libero/bin/python -c 'print("libero ok")'
 ```
-Both paths should print. If you get `Permission denied`, ask Person 1 to open read access. Only if that's impossible,
+Both paths and both `ok` lines should print. If you get `Permission denied`, ask Person 1 to open read access. Only if that's impossible,
 run your own install inside tmux (`tmux new -s setup`, then `unset WORK_DIR; bash cluster/orcd/setup.sh`, detach
 with Ctrl-b then d) and skip the `export` line above.
 
