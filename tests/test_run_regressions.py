@@ -210,30 +210,34 @@ def test_task_lists_accept_ranges_and_commas():
     assert rng("0-2,5") == [0, 1, 2, 5]
 
 
-def test_nocap_merge_uses_reruns_and_keeps_episodes_the_cap_never_reached(tmp_path, monkeypatch):
+def test_nocap_merge_uses_only_uncapped_episodes_from_both_rerun_folders(tmp_path, monkeypatch, capsys):
     import scripts.nocap as nocap
 
-    def ep(c, task, outcome="success", last_tokens=300):
-        e = EpisodeRecord(f"{task}-0-0", c, task, "task", 0, 0, outcome=outcome)
-        e.rounds.append(RoundRecord(1, 100, last_tokens))
-        return e
+    def add(folder, c, tasks, outcome="success", last_tokens=300):
+        for task in tasks:
+            e = EpisodeRecord(f"{task}-0-0", c, task, "task", 0, 0, outcome=outcome)
+            e.rounds.append(RoundRecord(1, 100, last_tokens))
+            append_episode(tmp_path / f"{c}_xhigh_{folder}init0" / "episodes.shard0.jsonl", e)
 
     monkeypatch.setattr(nocap, "LOGS", tmp_path)
-    for c in CONDITIONS:
-        for task in range(10):
-            capped = ep(c, task, "unparseable", nocap.CAP) if task in (3, 5) else ep(c, task)
-            append_episode(tmp_path / f"{c}_xhigh_init0" / "episodes.shard0.jsonl", capped)
-    assert nocap.cap_tasks(0, "drop_reasoning") == [3, 5]
-    for c in CONDITIONS:   # stage_compaction's rerun of task 5 is not finished yet
-        for task in ((3,) if c == "stage_compaction" else (3, 5)):
-            append_episode(tmp_path / f"{c}_xhigh_nocap_init0" / "episodes.shard0.jsonl", ep(c, task, "context_limit"))
-
     out = tmp_path / "merged"
-    assert nocap.merge([0], out) == 1
-    assert nocap.merge([0], out, paired_only=True) == 0
+    for c in CONDITIONS:
+        add("", c, [t for t in range(10) if t not in (3, 5)])
+        add("", c, (3, 5), "unparseable", nocap.CAP)
+        add("nocap_", c, (3, 5), "context_limit")
+        add("nocap_remaining_", c, (0, 1, 2, 4, 6, 7, 8), "step_budget")
+    assert nocap.cap_tasks(0, "drop_reasoning") == [3, 5]
+    assert nocap.merge([0], out) == 1      # task 9 only has a capped run: not used, nothing written
+    assert "full_history init 0: tasks 9" in capsys.readouterr().out
+    assert not list(out.glob("*.jsonl"))
+
+    for c in CONDITIONS:
+        add("nocap_remaining_", c, (9,), "step_budget")
+    assert nocap.main(["merge", "--inits", "0", "--out", str(out)]) == 0
     merged = load(sorted(out.glob("*.jsonl")))
-    require_complete(merged, 9)
-    assert merged["full_history"]["3-0-0"].outcome == "context_limit"
-    assert merged["full_history"]["3-0-0"].meta["nocap_source"] == "rerun without cap"
-    assert merged["full_history"]["0-0-0"].meta["nocap_source"] == "capped run, cap never reached"
-    assert "5-0-0" not in merged["full_history"]
+    require_complete(merged, 10)
+    assert {e.outcome for e in merged["full_history"].values()} == {"context_limit", "step_budget"}
+
+    add("nocap_", "full_history", (0,))    # the same episode in both folders
+    with pytest.raises(SystemExit, match="already run"):
+        nocap.merge([0], out)

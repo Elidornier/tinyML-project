@@ -1,19 +1,20 @@
 # Rerun without the per-reply cap (for teammates and their coding agents)
 
-**Approved by Person 1 (2026-12-02): rerun only the episodes that ended at the cap.** No cap on reply length
-(`MAX_NEW=0`), which is how PEAR itself runs. Everything else is the same as Phase 2. The capped results stay where
-they are; reruns write to new folders.
+**Changed 2026-12-03: every episode is rerun without the cap** (`MAX_NEW=0`, as PEAR), not only the ones that ended at
+it. Rerunning only those would give just the cap failures a second try, which biases the result toward the policies
+that hit the cap most. Capped-run episodes are therefore never part of the uncapped results. Everything else is the
+same as Phase 2; the capped results stay where they are, and reruns write to new folders.
 
-## Why only those episodes
+## Folders
 
-In the capped runs, many failures were the cap itself, not the task. An episode "ended at the cap" when its last
-reply was 32,768 tokens of reasoning with no action (logged as `unparseable`, last reply `completion_tokens` = 32768).
+An init's reruns may be split over two folders, which `scripts/nocap.py merge` combines:
+`logs/<condition>_xhigh_nocap_init<init>/` and `logs/<condition>_xhigh_nocap_remaining_init<init>/`. Each episode may
+appear in only one of them (merge stops otherwise). A folder set aside on ORCD (e.g. `..._nocap_capended_init0`) is
+not read and must not be pushed.
 
-An episode in which no reply reached 32,768 tokens is **already an uncapped result**: the cap never acted on it, so
-running it again without the cap would sample the same process. Only the episodes that ended at the cap are rerun.
-The uncapped result set is then:
-
-> capped-run episodes that never reached the cap **+** reruns without the cap of those that did.
+The first plan (2026-12-02) reran only the episodes that ended at the cap; the table below is from then. An episode
+"ended at the cap" when its last reply was 32,768 tokens of reasoning with no action (logged as `unparseable`, last
+reply `completion_tokens` = 32768).
 
 Episodes to rerun, from the logs on GitHub (`python scripts/nocap.py tasks <init> <condition>` prints them):
 
@@ -81,20 +82,18 @@ one after another (per-user CPU limit): plan for roughly **6–12 hours per pers
 ```bash
 # capped (the Phase 2 runs)
 python -m stagecompact.analysis.report logs/*_xhigh_init*/episodes.shard*.jsonl --expected-episodes 40 --out results/
-# no cap: build the uncapped set, then report it
+# no cap: merge the reruns, then report them
 python scripts/nocap.py merge                      # writes logs/nocap_merged/<condition>.jsonl
 python -m stagecompact.analysis.report logs/nocap_merged/*.jsonl --expected-episodes 40 --out results_nocap/
 ```
-`merge` lists the reruns that are still missing and exits with an error while any are. At the hard stop, use
-`python scripts/nocap.py merge --paired-only`: it keeps only episodes with an uncapped result in all three conditions;
-pass that count as `--expected-episodes`. Each merged episode records where it came from in
-`meta["nocap_source"]` (`rerun without cap` or `capped run, cap never reached`).
+`merge` writes nothing while any of the 40 episodes per condition has no uncapped run, and lists the missing ones.
+To report before then, leave the unfinished inits out, e.g. `--inits 0,1,3` (and `--expected-episodes 30`). Do not
+report an init's partial reruns: they are mostly the episodes that failed at the cap.
 
 ## Settings (for the report)
 
-Identical to Phase 2 (xhigh effort, BF16 `Qwen3.8-27B-PEAR-LIBERO_only` on one H200, 4 workers, seed 0, context limit
-260,096 tokens, 520 simulator steps per episode), except that a reply has no length cap of its own. State in the
-report that the uncapped set reuses capped-run episodes in which the cap was never reached.
+Identical to Phase 2 (xhigh effort, BF16 `Qwen3.8-27B-PEAR-LIBERO_only` on one H200, 4 workers (init 0 reruns: 10), seed 0, context limit
+260,096 tokens, 520 simulator steps per episode), except that a reply has no length cap of its own.
 
 ## For an agent helping a teammate
 
