@@ -2,6 +2,18 @@
 
 Scope: init 2, all 10 tasks under each of the three policies, seed 0. All 30 episodes are to be rerun with no per-reply cap (`MAX_NEW=0`); context remains 260,096 tokens, simulator budget 520 steps, xhigh effort, four workers, one H200 per job. Do not reuse the capped results for the remaining 16 episodes.
 
+## Final status: complete — 30/30 (December 13, 14:16 EST)
+
+Final retry job 32953050 completed successfully at 14:16:46 EST after 1h05m18s. Its batch log confirms all four workers finished and verified their episode records. Missing tasks 0/1/6 were saved, and the existing task-7 record was preserved.
+
+| Policy | Complete | Success | Other outcomes |
+| --- | --- | --- | --- |
+| full_history | 10/10 | 4/10 (40%) | 4 context_limit, 2 step_budget |
+| stage_compaction | 10/10 | 3/10 (30%) | 6 step_budget, 1 unparseable |
+| drop_reasoning | 10/10 | 0/10 (0%) | 7 step_budget, 3 unparseable |
+
+Final raw records were pushed in 7f395ac. Verified locally with `scripts/nocap.py merge --inits 2` and an independent exact-ID check: each condition contains exactly task IDs 0–9, init 2, seed 0, with no duplicates, missing records, or capped-result substitution. These results describe Person 3's 10 matched tasks per policy, not all teammates' experiments. The historical queue/failure snapshots below are superseded by this completion status. The old node3000 crash root cause remains unresolved; the resumed jobs completed on node4100-c1 without the earlier aborts.
+
 ## Priority subset: complete (14/14)
 
 These were the episodes that originally stopped at the 32,768-token reply cap. Logs are in `logs/<condition>_xhigh_nocap_init2/episodes.shard*.jsonl`.
