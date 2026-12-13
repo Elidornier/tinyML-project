@@ -1,4 +1,4 @@
-# Person 3 uncapped runs — updated 2026-12-12
+# Person 3 uncapped runs — updated 2026-12-13
 
 Scope: init 2, all 10 tasks under each of the three policies, seed 0. All 30 episodes are to be rerun with no per-reply cap (`MAX_NEW=0`); context remains 260,096 tokens, simulator budget 520 steps, xhigh effort, four workers, one H200 per job. Do not reuse the capped results for the remaining 16 episodes.
 
@@ -40,3 +40,22 @@ The partition QOS `mit_normal_gpu` reports per-user limits of `cpu=32,gres/gpu=2
 Updated all three existing jobs in place to `CPUsPerTask=16 NumCPUs=16 MinCPUsNode=16`, verified by `scontrol`. Kept one H200, 200G host RAM, six-hour walltime, four evaluation workers, all model and evaluation settings, output folders, and excluded nodes unchanged. This permits up to two jobs within the measured per-user CPU/GPU/RAM limits; actual concurrency remains subject to cluster availability. CPU allocation differs from the earlier 32-CPU jobs and must be retained as run metadata; no throughput measurement under 16 CPUs is available yet.
 
 No job was canceled or resubmitted. Verified all three original job IDs retain `SubmitTime=2026-12-09T22:34:10`, `EligibleTime=2026-12-09T22:34:10`, and `AccrueTime=2026-12-09T22:34:11`. Queue priority remained positive and estimated start times had not moved later at the check. Resource changes trigger scheduler reconsideration; retaining queue age does not guarantee an unchanged position or earlier start.
+
+
+## December 13 results and final missing-episode retry
+
+Verified 27 unique completed uncapped episodes for init 2 (seed 0), combining both rerun directories. The additional 13 completed records were pushed in b9edee2. No capped records were substituted.
+
+| Policy | Complete | Success | Other outcomes | Missing tasks |
+| --- | --- | --- | --- | --- |
+| full_history | 10/10 | 4 | 4 context_limit, 2 step_budget | none |
+| stage_compaction | 7/10 | 1 | 5 step_budget, 1 unparseable | 0,1,6 |
+| drop_reasoning | 10/10 | 0 | 7 step_budget, 3 unparseable | none |
+
+Jobs 32468059 (full history, 1h47m34s) and 32468061 (drop reasoning, 2h40m22s) completed on node4100-c1. Stage-compaction job 32468060 failed after 1h16m23s on node3000: workers 0/1/2 aborted with status 134 and no episode record. Their logs contain initialization warnings but no explanatory traceback. Worker 3 saved task 7's valid step-budget result, then logged ignored EGL_NOT_INITIALIZED exceptions during renderer cleanup. Those cleanup errors do not establish why the other three workers aborted. The exact native-crash cause remains unconfirmed.
+
+Archived the four original worker logs on ORCD in `logs/diagnostics/job32468060/`. Native core dumps remain on ORCD and were not committed. No shared dependencies, simulator code, or model code were modified.
+
+Submitted retry job 32953050 using the same original task list `0,1,6,7`, output directory, four workers, 16 CPUs, H200, 200G RAM, six-hour walltime, and uncapped settings. The existing task-7 record remains in shard 3 and will be skipped; only missing tasks 0/1/6 run. Added node3000 to the existing node2433/node3101 exclusion as a precaution, not a proven root-cause repair. Enabled `PYTHONFAULTHANDLER=1` to capture a Python stack on another native abort. Verified PENDING (Priority), no dependency, mail notifications configured, START_TIME N/A at the check.
+
+Stage-compaction success is provisional until all 10 episodes are complete; do not compare its partial 7-episode rate against the other full 10-episode conditions.
