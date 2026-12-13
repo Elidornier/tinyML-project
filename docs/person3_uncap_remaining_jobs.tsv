@@ -1,4 +1,4 @@
-condition	tasks	job_id	output_directory	dependency	max_new_tokens	context_limit	workers	init	seed	previous_job_id	excluded_nodes
-full_history	0,1,2,4,5,6,7	32468059	logs/full_history_xhigh_nocap_remaining_init2	none	0	260096	4	2	0	31541553	node3101,node2433
-stage_compaction	0,1,6,7	32468060	logs/stage_compaction_xhigh_nocap_remaining_init2	none	0	260096	4	2	0	31541556	node3101,node2433
-drop_reasoning	0,1,6,8,9	32468061	logs/drop_reasoning_xhigh_nocap_remaining_init2	none	0	260096	4	2	0	31541558	node3101,node2433
+condition	tasks	job_id	output_directory	dependency	max_new_tokens	context_limit	workers	init	seed	previous_job_id	excluded_nodes	cpus_per_task
+full_history	0,1,2,4,5,6,7	32468059	logs/full_history_xhigh_nocap_remaining_init2	none	0	260096	4	2	0	31541553	node3101,node2433	16
+stage_compaction	0,1,6,7	32468060	logs/stage_compaction_xhigh_nocap_remaining_init2	none	0	260096	4	2	0	31541556	node3101,node2433	16
+drop_reasoning	0,1,6,8,9	32468061	logs/drop_reasoning_xhigh_nocap_remaining_init2	none	0	260096	4	2	0	31541558	node3101,node2433	16
