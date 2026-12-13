@@ -59,3 +59,10 @@ Archived the four original worker logs on ORCD in `logs/diagnostics/job32468060/
 Submitted retry job 32953050 using the same original task list `0,1,6,7`, output directory, four workers, 16 CPUs, H200, 200G RAM, six-hour walltime, and uncapped settings. The existing task-7 record remains in shard 3 and will be skipped; only missing tasks 0/1/6 run. Added node3000 to the existing node2433/node3101 exclusion as a precaution, not a proven root-cause repair. Enabled `PYTHONFAULTHANDLER=1` to capture a Python stack on another native abort. Verified PENDING (Priority), no dependency, mail notifications configured, START_TIME N/A at the check.
 
 Stage-compaction success is provisional until all 10 episodes are complete; do not compare its partial 7-episode rate against the other full 10-episode conditions.
+
+
+### December 13, 13:13 EST follow-up
+
+Retry 32953050 started at 13:11:28 EST on node4100-c1, confirmed RUNNING by both squeue and sacct. This node completed the full-history and drop-reasoning remainder jobs. The previous PENDING / START_TIME N/A snapshot is superseded. A rough completion estimate is 14:30–16:30 EST based on earlier episode runtimes, not a scheduler guarantee; the six-hour allocation ends around 19:11 if the job does not finish first.
+
+Further crash diagnostics: Slurm reports FAILED rather than OUT_OF_MEMORY for 32468060, with batch MaxRSS 69,912,652K under its 200G host-memory request. This does not rule out every memory-related library/driver failure. The available eu-stack tool could read the core but unwound only one libc/libpthread frame per thread before callback failures, so no actionable native call site was recovered. The original crash cause remains unresolved. The partial stack output remains under logs/diagnostics/job32468060 on ORCD; full core dumps were not uploaded.
