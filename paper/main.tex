@@ -1,0 +1,745 @@
+\documentclass{article}
+
+% numeric citations
+\PassOptionsToPackage{numbers, compress}{natbib}
+% "preprint" prints the author names and no line numbers
+\usepackage[preprint]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{booktabs}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usepackage{flafter}  % a float never appears before the text that defines it
+\usepackage{float}    % [H]: keep the appendix table under its heading
+\usepackage{hyperref}
+\usepackage{url}
+
+% Text in red marks results that change once the uncapped reruns of initial state 2 (Person 3) are finished,
+% and other items still to be filled in. Remove the color before submission.
+\newcommand{\pending}[1]{\textcolor{red}{#1}}
+\newcommand{\ctx}{\mathcal{C}}
+% a page holding only floats starts them at the top instead of centering them
+\makeatletter\setlength{\@fptop}{0pt}\makeatother
+
+% Context diagram (Figure 2): \blk{x}{width}{fill}{text color}{label}, same colors as the plots
+\definecolor{cR}{HTML}{F47230}\definecolor{cA}{HTML}{191919}\definecolor{cO}{HTML}{B9ADF5}
+\definecolor{cS}{HTML}{C9C9C9}\definecolor{cN}{HTML}{00A888}
+\newcommand{\blk}[5]{\fill[#3, draw=white, line width=0.8pt] (#1,0) rectangle ++(#2,1.2);
+  \node[text=#4, font=\scriptsize] at ({#1+#2/2},0.6) {#5};}
+
+\title{Stage-wise Context Compaction for a Reasoning Robot Agent}
+
+\author{%
+  Jiaxu Liu \qquad Alice Xiao \qquad Aimee Yu \qquad Celinda Zhu \\
+  Massachusetts Institute of Technology \\[4pt]
+  Group 28, MIT 6.5940 TinyML and Efficient Deep Learning Computing, Fall 2026
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+PEAR is a 27B-parameter vision-language model trained with reinforcement learning to control a robot arm,
+reasoning before every action. It keeps every past round's reasoning in its context, and about a third of its
+LIBERO-Long episodes run out of the 256k-token window. We test stage-wise context compaction: when the simulator
+reports a completed subgoal, the model writes a short progress note that replaces the finished stage's rounds;
+within a stage the context only grows, so the serving engine's prefix cache stays valid. We compare it with PEAR's
+full history and with dropping all past reasoning on 40 LIBERO-Long episodes, each run under all three policies.
+With a 32,768-token cap per reply, added to bound job time, compaction succeeded in 12 of 40 episodes against 22
+for full history (exact McNemar $p = 0.013$), and 26 of its 28 failures ended on a reply that reached the cap.
+Without the cap, as in PEAR's simulated evaluation, compaction showed no measurable difference from full history
+(16 vs.\ 17 of \pending{30} episodes, $p = 1.0$) and avoided 9 of the 10 context-limit failures, but only one of
+those episodes succeeded: most were stuck on tasks no policy solved, and they ran out of simulator steps instead.
+In the episodes that compacted, the median reply grew 2.7--3.1 times after the first compaction; with all past
+reasoning dropped, replies were 4--5 times longer than with full history. Compaction preserved prefix-cache reuse
+(89--90\%, against 94\%) but generated about twice as many tokens per success. A shorter context did not lead to
+more successes: the model spent the room it gained re-deriving what it had been made to forget.
+\end{abstract}
+
+% ------------------------------------------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+Language models that reason before answering~\cite{wei2022cot}, often at length and trained with
+reinforcement learning~\cite{deepseek2025r1}, are increasingly used to control embodied agents: the model writes
+out its reasoning about the scene and the task, then emits an
+action~\cite{yao2023react,huang2022innermonologue,zawalski2024ecot}.
+PEAR~\cite{pear2026} applies this at the level of arm motion. A 27B-parameter vision-language model, trained with
+reinforcement learning (RL) in simulation, controls a robot arm by writing end-effector displacements as JSON.
+In each round the model reasons, writes an action, and receives the new robot state together with two camera
+frames. The whole episode is one growing token sequence, and every past round's reasoning stays in it.
+
+This design is costly in context. At its highest reasoning effort PEAR generates 3.23k reasoning tokens per round
+on average, and 33\% of its LIBERO-Long~\cite{liu2023libero} episodes exhaust the 256k-token context before the
+task is solved~\cite{pear2026}. Long contexts also occupy memory at serving time: with the model in BF16 on one
+H200, the KV cache holds 1.2M tokens, enough for only 4.6 episodes at the context limit (Section~\ref{sec:setup}).
+
+An obvious remedy is to shorten the history. Existing methods evict or compress entries of the KV
+cache~\cite{xiao2024streamingllm,zhang2023h2o}, compress the prompt
+itself~\cite{mu2023gist,jiang2023llmlingua}, or summarize older
+turns~\cite{packer2023memgpt}. Summarizing at arbitrary points, however, rewrites the beginning of the context,
+and a server with prefix caching~\cite{kwon2023vllm,zheng2024sglang} must then recompute the KV cache for
+everything after the change. We instead align compaction with the structure of the task. Long-horizon manipulation
+tasks consist of subgoals (put the soup in the basket, then the sauce), and once a subgoal is achieved, the
+reasoning that led to it should no longer be needed. \emph{Stage-wise compaction} replaces the rounds of a
+finished stage with a short progress note written by the model and keeps the context append-only within a stage,
+so the prefix cache remains valid between stage boundaries.
+
+We ask whether this rescues episodes that run out of context without harming those that already succeed. We
+implement three context policies in a harness that reproduces PEAR's LIBERO setup: \emph{full history} (PEAR's
+default), \emph{drop reasoning} (past actions and observations are kept, past reasoning is removed), and
+\emph{stage compaction}. All three are run on the same 40 LIBERO-Long episodes and compared pair by pair. Our
+contributions are:
+\begin{itemize}
+  \item an implementation of the three policies in a PEAR-compatible agent loop, with stages derived from the
+        simulator's goal predicates and validated against LIBERO's success check on 100 demonstrations
+        (Section~\ref{sec:method});
+  \item a paired evaluation in two runs, one with a 32,768-token cap per reply and one without it, as in PEAR's
+        simulated evaluation (Sections~\ref{sec:setup} and~\ref{sec:results});
+  \item a negative result and an account of it. Compaction did not raise the success rate in either run; the
+        episodes it kept from running out of context mostly ran out of simulator steps instead. Once its past
+        reasoning was removed, the model wrote longer replies, and the extra decoding cost far more than the
+        compaction saved in prefill and memory.
+\end{itemize}
+
+% ------------------------------------------------------------------------------------------------------------
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Reasoning for robot control.}
+Language models have been used as planners that reason over environment feedback in a closed
+loop~\cite{huang2022innermonologue,yao2023react}.
+Vision-language-action models map images and instructions directly to low-level
+actions~\cite{kim2024openvla}, and embodied chain-of-thought adds intermediate reasoning before
+each action~\cite{zawalski2024ecot}. PEAR~\cite{pear2026} trains a reasoning model with RL to write arm motions
+directly; the model reasons at length before every action, which makes the context a binding constraint. This is
+the setting we study.
+
+\paragraph{Serving long contexts.}
+PagedAttention~\cite{kwon2023vllm} and RadixAttention~\cite{zheng2024sglang} store the KV cache in blocks and
+reuse it across requests that share a prefix. KV-cache eviction and compression
+methods~\cite{xiao2024streamingllm,zhang2023h2o} reduce memory without changing the text, but they
+choose what to keep by position (the first tokens as attention sinks plus a recent window) or by attention
+scores, not by the structure of the task.
+
+\paragraph{Context compression and agent memory.}
+Prompts can be compressed into learned tokens~\cite{mu2023gist} or pruned at the
+token level~\cite{jiang2023llmlingua}, and agent frameworks keep a bounded working context, summarizing or paging
+out older content~\cite{packer2023memgpt}. Models also do not use long contexts uniformly~\cite{liu2024lostmiddle},
+which suggests that removing stale content might even help. Chat templates for open reasoning models commonly strip
+the reasoning of earlier turns in a multi-turn conversation; PEAR's template has a switch for this, and PEAR keeps
+past reasoning both in training and at inference. Our drop-reasoning baseline corresponds to the common default.
+Stage-wise compaction differs from these approaches in \emph{when} it acts (only at subgoal boundaries reported
+by the environment) and in \emph{what} it keeps (the stage list, the model's notes, and the most recent round in
+full), so that the cost of rewriting the context is paid once per stage.
+
+% ------------------------------------------------------------------------------------------------------------
+\section{Method}
+\label{sec:method}
+
+\subsection{The agent loop and three context policies}
+\label{sec:policies}
+
+An episode consists of rounds $t = 1, 2, \dots$. In round $t$ the model receives a context $\ctx_t$ and generates
+a reply consisting of reasoning $r_t$ followed by an action $a_t$, a JSON object that gives the change of the
+end-effector position (cm) and orientation (rad) in the robot's base frame and a gripper command (open, close or
+hold). PEAR's motion controller executes the action for at most 100 simulator steps and returns the observation
+$o_t$: the robot state as JSON, a reminder to end the reply with an action, and an agent-view and a wrist-camera
+frame of $512 \times 512$ pixels (Figure~\ref{fig:frames}). Each frame takes 258 tokens and an observation about
+610. The system prompt $p$ contains PEAR's instructions for LIBERO and the task. An episode ends when the task
+succeeds; when 520 simulator steps have been used (\emph{step budget}); when the prompt and the reply reach the
+260,096-token limit (\emph{context limit}); or when a reply contains no valid action.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.3\linewidth]{figures/agentview.png}\hspace{6mm}%
+  \includegraphics[width=0.3\linewidth]{figures/wrist.png}
+  \caption{The two camera frames of one observation, as the model receives them (task 0, initial state 0):
+  agent view (left) and wrist camera (right). As in PEAR, the frames are rotated by $180^\circ$, so the robot's
+  base is at the top of the agent view.}
+  \label{fig:frames}
+\end{figure}
+
+The three policies differ only in how $\ctx_t$ is built from the history (Figure~\ref{fig:policies}):
+\begin{itemize}
+  \item \textbf{Full history} (PEAR's default):
+        $\ctx_t = [\,p,\ o_0,\ r_1, a_1, o_1,\ \dots,\ r_{t-1}, a_{t-1}, o_{t-1}\,]$.
+  \item \textbf{Drop reasoning}: the same sequence with every past $r_i$ removed. The chat template then renders
+        an empty think block (about four tokens) before each past action.
+  \item \textbf{Stage compaction}: within a stage, as full history; at a stage boundary, the finished stage's
+        rounds are replaced by a progress note (Section~\ref{sec:compaction}).
+\end{itemize}
+
+Under full history, $\ctx_{t+1}$ extends $\ctx_t$ by $(r_t, a_t, o_t)$. The server has just generated $r_t$ and
+$a_t$, so their KV entries are already cached and only $o_t$ has to be prefilled. Under drop reasoning, removing
+$r_t$ invalidates the cache from that position, so $a_t$ and $o_t$ are prefilled; this is still a small part of
+the context.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[x=0.5cm, y=0.5cm]
+    \node[anchor=west, font=\small] at (0,7.7) {\textbf{Full history} (PEAR's default): every past round, with its reasoning};
+    \begin{scope}[shift={(0,5.9)}]
+      \blk{0}{2.4}{cS}{black}{sys} \blk{2.4}{3}{cS}{black}{task, $o_0$}
+      \blk{5.4}{4.2}{cR}{black}{reasoning 1} \blk{9.6}{1.1}{cA}{white}{$a$} \blk{10.7}{1.5}{cO}{black}{$o$}
+      \blk{12.2}{4.2}{cR}{black}{reasoning 2} \blk{16.4}{1.1}{cA}{white}{$a$} \blk{17.5}{1.5}{cO}{black}{$o$}
+      \blk{19}{4.2}{cR}{black}{reasoning 3} \blk{23.2}{1.1}{cA}{white}{$a$} \blk{24.3}{1.5}{cO}{black}{$o$}
+      \node at (26.6,0.6) {\dots};
+    \end{scope}
+    \node[anchor=west, font=\small] at (0,5.0) {\textbf{Drop reasoning}: every past action and observation; past reasoning removed};
+    \begin{scope}[shift={(0,3.2)}]
+      \blk{0}{2.4}{cS}{black}{sys} \blk{2.4}{3}{cS}{black}{task, $o_0$}
+      \foreach \i in {0,...,5} {\blk{5.4+3.2*\i}{0.6}{cR}{black}{} \blk{6+3.2*\i}{1.1}{cA}{white}{$a$}
+        \blk{7.1+3.2*\i}{1.5}{cO}{black}{$o$}}
+      \node at (25.4,0.6) {\dots};
+    \end{scope}
+    \node[anchor=west, font=\small] at (0,2.3) {\textbf{Stage compaction} (ours): notes replace finished stages; current stage in full};
+    \begin{scope}[shift={(0,0.5)}]
+      \blk{0}{2.4}{cS}{black}{sys} \blk{2.4}{8.4}{cN}{white}{task, stage list, notes, $o_t$}
+      \blk{10.8}{4.2}{cR}{black}{reasoning $t$} \blk{15}{1.1}{cA}{white}{$a$} \blk{16.1}{1.5}{cO}{black}{$o$}
+      \blk{17.6}{4.2}{cR}{black}{reasoning $t{+}1$} \blk{21.8}{1.1}{cA}{white}{$a$} \blk{22.9}{1.5}{cO}{black}{$o$}
+      \node at (25.2,0.6) {\dots};
+    \end{scope}
+    \begin{scope}[shift={(0,-1.1)}, every node/.style={anchor=west, font=\scriptsize}]
+      \fill[cR] (0,0) rectangle ++(0.6,0.6); \node at (0.7,0.3) {reasoning};
+      \fill[cA] (5.5,0) rectangle ++(0.6,0.6); \node at (6.2,0.3) {action (JSON)};
+      \fill[cO] (12,0) rectangle ++(0.6,0.6); \node at (12.7,0.3) {state + 2 frames};
+      \fill[cN] (19,0) rectangle ++(0.6,0.6); \node at (19.7,0.3) {progress notes};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{What each policy keeps in the context. Widths are illustrative. Under drop reasoning, each past turn
+  keeps an empty think block (thin orange). Under stage compaction, the first user message carries the stage
+  list and the notes of finished stages, followed by the most recent full round and the current stage.}
+  \label{fig:policies}
+\end{figure}
+
+\subsection{Stage-wise compaction}
+\label{sec:compaction}
+
+The task is divided into stages $s_1, \dots, s_K$ whose completion is checked in the simulator
+(Section~\ref{sec:stages}). From the first round on, the first user message contains the list of stages, each
+marked \emph{done}, \emph{current} or \emph{todo}. Within a stage, rounds are appended exactly as under full
+history. When the simulator reports that round $t$ completed a stage, the model is asked for a progress note of at
+most 80 words describing what was done and where the gripper and the relevant objects are now
+(Appendix~\ref{app:prompts}). The context is then rebuilt as
+\begin{equation}
+  \ctx_{t+1} = [\,p,\ \ L \oplus N \oplus o_{t-1},\ \ r_t, a_t, o_t\,],
+  \label{eq:compact}
+\end{equation}
+where $L$ is the updated stage list, $N$ the notes written so far, and $\oplus$ concatenation within one message.
+The last round of the finished stage is kept with its reasoning, so that the newest part of the context has the
+form the model saw in training. The rebuilt context is prefilled once and then grows append-only until the next
+boundary. Algorithm~\ref{alg:sc} summarizes one episode.
+
+\begin{algorithm}[t]
+\caption{One episode under stage-wise compaction}
+\label{alg:sc}
+\begin{algorithmic}[1]
+\Require system prompt $p$; stages $s_1,\dots,s_K$; context limit $T_{\max}$; fallback budget $B$
+\State $o_0 \gets$ reset the simulator; $N \gets [\,]$; $\ctx \gets [\,p,\ L \oplus o_0\,]$
+\For{$t = 1, 2, \dots$}
+  \State generate $(r_t, a_t)$ from $\ctx$, with at most $T_{\max} - |\ctx|$ new tokens
+  \If{the reply reached the context limit}
+    \State \Return context limit
+  \EndIf
+  \If{$a_t$ is not a valid action}
+    \State \Return stopped without action
+  \EndIf
+  \State $o_t \gets$ execute $a_t$ for at most 100 simulator steps
+  \If{the task is solved}
+    \State \Return success
+  \ElsIf{520 simulator steps have been used}
+    \State \Return step budget
+  \EndIf
+  \State $\ctx \gets \ctx \oplus (r_t, a_t, o_t)$ \Comment{append-only: the prefix cache stays valid}
+  \If{the simulator reports a newly completed stage $s_k$}
+    \State $n_k \gets$ progress note requested from the model \Comment{$\le 80$ words; up to 3 attempts}
+    \State $N \gets N \oplus n_k$; update $L$
+    \State $\ctx \gets [\,p,\ L \oplus N \oplus o_{t-1},\ r_t, a_t, o_t\,]$ \Comment{Eq.~\eqref{eq:compact}; one full prefill}
+  \ElsIf{$|\ctx| > B$}
+    \State remove $r_i$ from every earlier round $i < t$ of the current stage \Comment{in-stage fallback}
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+Two mechanisms handle failure cases. If a note comes back empty or contains an action, it is requested again
+with a new seed, up to three attempts; if all fail, the stage is not compacted. If the context grows beyond a budget of
+$B = 203{,}200$ tokens ($\nicefrac{25}{32}$ of the context limit) within a stage, the reasoning of all earlier rounds
+of the stage is dropped, as under drop reasoning. We call this the in-stage fallback; it costs one cache miss, and
+it can fire again if the context later exceeds $B$ once more.
+
+\subsection{Stages from the simulator}
+\label{sec:stages}
+
+LIBERO specifies each task's goal as a conjunction of predicates in BDDL, for example
+\texttt{(In alphabet\_soup basket)} $\wedge$ \texttt{(In tomato\_sauce basket)}. Each top-level predicate becomes
+one stage and is evaluated with LIBERO's own predicate code. The order of the predicates in BDDL is not a plan
+(the drawer task lists \texttt{Close} before \texttt{In}), so a stage that puts an object into a container is
+listed before the stage that closes it; apart from this, predicate stages can be completed in any order. After
+every action, each unfinished stage whose predicate now holds is marked done and triggers a stage boundary; a done
+stage stays done. Only when all stages are marked done and the task has still not succeeded is the first stage
+whose predicate no longer holds reopened, without a compaction. This yields two stages
+for eight of the ten tasks and three for task~8, one of which (the stove is on) already holds at reset and is
+marked done from the start (Table~\ref{tab:tasks}). Task~5 has a single goal predicate; we split it into five
+ordered motion phases (reach, grasp and lift, carry, place, release), detected from gripper--object contacts and
+object positions.
+
+\begin{table}[t]
+  \caption{The ten LIBERO-Long tasks and their stages. Instructions are given as the model sees them: because the
+  frames are rotated by $180^\circ$, PEAR swaps ``left'' and ``right'', and so do we.}
+  \label{tab:tasks}
+  \centering
+  \small
+  \begin{tabular}{@{}rp{6.1cm}p{6.1cm}@{}}
+    \toprule
+    Task & Instruction & Stages \\
+    \midrule
+    0 & put both the alphabet soup and the tomato sauce in the basket & soup in basket; sauce in basket \\
+    1 & put both the cream cheese box and the butter in the basket & cream cheese in basket; butter in basket \\
+    2 & turn on the stove and put the moka pot on it & stove on; moka pot on stove \\
+    3 & put the black bowl in the bottom drawer of the cabinet and close it & bowl in drawer; drawer closed \\
+    4 & put the white mug on the right plate and put the yellow and white mug on the left plate
+      & white mug on right plate; yellow-white mug on left plate \\
+    5 & pick up the book and place it in the back compartment of the caddy
+      & motion phases: reach; grasp and lift; carry; place; release \\
+    6 & put the white mug on the plate and put the chocolate pudding to the left of the plate
+      & mug on plate; pudding left of plate \\
+    7 & put both the alphabet soup and the cream cheese box in the basket & soup in basket; cream cheese in basket \\
+    8 & put both moka pots on the stove & left pot on stove; right pot on stove; stove on (holds at reset) \\
+    9 & put the yellow and white mug in the microwave and close it & mug in microwave; microwave closed \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+To check the oracle, we replayed the recorded states of 100 human demonstrations from the LIBERO dataset (ten per
+task). At all 26,538 states, the conjunction of our stage predicates agreed with LIBERO's success check. We also
+checked the motion controller, which we took unchanged from PEAR: in four probe motions (translations along each
+axis and a yaw rotation) it reached the commanded position within 0.93\,mm and the commanded orientation within
+0.011\,rad, and in four gripper probes it opened, closed and held the gripper as commanded.
+
+% ------------------------------------------------------------------------------------------------------------
+\section{Experimental setup}
+\label{sec:setup}
+
+Table~\ref{tab:setup} summarizes the setup.
+
+\begin{table}[t]
+  \caption{Experimental setup.}
+  \label{tab:setup}
+  \centering
+  \small
+  \begin{tabular}{@{}lp{0.82\linewidth}@{}}
+    \toprule
+    Model & \texttt{Qwen3.8-27B-PEAR-LIBERO\_only}, BF16, reasoning effort \emph{xhigh}~\cite{pear2026} \\
+    Serving & vLLM 0.28 with automatic prefix caching~\cite{kwon2023vllm}; one H200 per job; 4 episodes at a
+      time$^\dagger$ \\
+    Sampling & temperature 1, top-$p$ 0.95, no top-$k$; per-call seed from the episode seed and round \\
+    Benchmark & LIBERO-Long~\cite{liu2023libero}: 10 tasks $\times$ initial states 0--3, seed 0 \\
+    Design & paired: every episode run under all three policies \\
+    Limits & 260,096-token context; 100 simulator steps per action, 520 per episode \\
+    Run A & 32,768 tokens per reply, not used in PEAR's simulated evaluation; 40 episodes per policy \\
+    Run B & no reply cap; \pending{initial states 0, 1 and 3: 30 episodes per policy} \\
+    \bottomrule
+    \multicolumn{2}{@{}l}{\footnotesize $^\dagger$The initial-state-0 jobs of Run~B ran ten episodes at a time.}
+  \end{tabular}
+\end{table}
+
+\paragraph{Model, serving and harness.}
+We use the PEAR checkpoint trained on LIBERO only, at reasoning effort \emph{xhigh}, the setting it was trained
+with~\cite{pear2026}. On one NVIDIA H200 (141\,GB), the server's KV cache holds 1,204,290 tokens, or 4.63 contexts
+of the maximum length. Before the runs we checked that the server passes past reasoning into the prompt (if it did
+not, full history would silently become drop reasoning) and that a follow-up turn is served 96.1\% from the prefix
+cache. Prefill ran at 7.7k--11.5k tokens/s; decoding at 66 tokens/s for a single stream and about 54--63 tokens/s
+per stream with four. Our agent loop reproduces PEAR's LIBERO harness: system prompt, observation format, action
+schema, motion controller, ten no-op steps at reset, and the split of the context into 4,096 tokens for the prompt
+and 256,000 for responses. LIBERO runs on MuJoCo~\cite{todorov2012mujoco}.
+
+\paragraph{Two runs.}
+\emph{Run A} capped every reply at 32,768 tokens. PEAR's simulated evaluation has no such cap, but its real-robot
+trials use a similar rule: a trial fails if the model reasons for more than 32k tokens in a single
+round~\cite{pear2026}. We added the cap after a pilot in which stuck
+episodes produced replies that grew round after round to the tens of thousands of tokens, so that every job
+would finish before a deadline. The cap is the same for all three policies; a reply that reaches it without an
+action ends the episode. \emph{Run B} reran every episode from the start without the cap. We reran all episodes
+rather than only those that had ended at the cap, because giving only those failures a second draw would favor the
+policy that hit the cap most often. \pending{At the time of writing, Run B is complete for initial states 0, 1 and
+3 (30 paired episodes per policy); the uncapped reruns of initial state 2 are still in progress. All Run B results
+below are therefore on $n = 30$ and will be updated to $n = 40$.}
+
+\paragraph{Metrics.}
+We report success rates with Wilson 95\% intervals~\cite{wilson1927} and compare each policy with full history
+using the exact McNemar test~\cite{mcnemar1947}, a two-sided binomial test on the discordant pairs. An episode is
+\emph{lost} if full history solved it and the other policy did not, and \emph{rescued} in the opposite case.
+Failures are split by how the episode ended: context limit, step budget, reply cap (Run A only), and stopped
+without action (the reply ended without a valid action). For efficiency we report the peak context of an episode
+(the largest prompt plus reply over its model calls), the share of prompt tokens served from the prefix cache as
+reported by vLLM, generated tokens including progress notes, and wall time per episode.
+
+% ------------------------------------------------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+\subsection{Run A: with a reply cap, compaction lost more episodes than it rescued}
+\label{sec:runA}
+
+Table~\ref{tab:main} and Figure~\ref{fig:outcomes}a give the results with the reply cap. Full history solved
+22 of 40 episodes (55\%), close to the 53.2\% PEAR reports for this model~\cite{pear2026}, and its rounds
+averaged 3.1k reasoning tokens (3.5k in Run~B), against PEAR's 3.23k; both support that our harness reproduces
+PEAR's. Stage compaction solved 12 and drop reasoning 4. Compared with full history, stage compaction lost 12
+episodes and rescued 2 ($p = 0.013$); drop reasoning lost 19 and rescued 1 ($p = 4.0 \times 10^{-5}$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/outcomes.pdf}
+  \caption{How the paired episodes ended. (a) Run A, with a 32,768-token cap per reply (10 tasks $\times$ initial
+  states 0--3). (b) Run B, without the cap (\pending{initial states 0, 1 and 3}).}
+  \label{fig:outcomes}
+\end{figure}
+
+\begin{table}[t]
+  \caption{Success and endings of the paired episodes. CI: Wilson interval. Cap: the reply reached the
+  32,768-token cap; no action: the reply ended without a valid action. Lost / rescued and $p$ (exact McNemar) are
+  relative to full history on the same episodes. \pending{Run B: initial states 0, 1, 3 only.}}
+  \label{tab:main}
+  \centering
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}lrcrrrrcl@{}}
+    \toprule
+    & \multicolumn{2}{c}{Success} & \multicolumn{4}{c}{Failures by ending} & & \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-7}
+    Policy & $k/n$ & \% [95\% CI] & cap & no action & context & steps & Lost / rescued & $p$ \\
+    \midrule
+    \multicolumn{9}{@{}l}{\emph{Run A: 32,768-token reply cap, $n = 40$}} \\
+    Full history     & 22/40 & 55 [40, 69] & 10 & 0  & 4  & 4  & --     & -- \\
+    Drop reasoning   & 4/40  & 10 [4, 23]  & 18 & 13 & 0  & 5  & 19 / 1 & $4.0\times10^{-5}$ \\
+    Stage compaction & 12/40 & 30 [18, 45] & 26 & 0  & 0  & 2  & 12 / 2 & $0.013$ \\
+    \midrule
+    \multicolumn{9}{@{}l}{\emph{Run B: no reply cap, $n = \pending{30}$}} \\
+    Full history     & 17/30 & 57 [39, 73] & -- & 0  & 10 & 3  & --     & -- \\
+    Drop reasoning   & 3/30  & 10 [3, 26]  & -- & 10 & 0  & 17 & 14 / 0 & $1.2\times10^{-4}$ \\
+    Stage compaction & 16/30 & 53 [36, 70] & -- & 2  & 1  & 11 & 2 / 1  & $1.0$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The reply cap was the dominant failure. It ended 26 of the 40 stage-compaction episodes and 18 of the 40
+drop-reasoning episodes, against 10 under full history. Only 4 full-history episodes ran out of context, far fewer
+than PEAR's 33\%, since the cap ended many long episodes before they reached the context limit. All 4 ended at the
+reply cap under both other policies, so compaction moved these failures to a different ending rather than
+preventing them. The two episodes that compaction rescued had ended at the reply cap under full history.
+
+The losses fell on tasks that full history solves reliably. On the five two-object pick-and-place tasks (0, 1, 4,
+6, 7), full history succeeded in 19 of 20 episodes, stage compaction in 11 and drop reasoning in 2. No policy
+solved the drawer (3), book (5) or microwave (9) task in either run (Appendix~\ref{app:pertask}).
+
+\subsection{Run B: without the cap, no measurable difference from full history, and one rescue}
+\label{sec:runB}
+
+Removing the cap changed the picture for stage compaction only (Figure~\ref{fig:outcomes}b). On the
+\pending{30} episodes of Run B, full history solved 17 (57\%), stage compaction 16 (53\%) and drop reasoning 3
+(10\%). Stage compaction lost 2 episodes and rescued 1 ($p = 1.0$); drop reasoning lost 14 and rescued none
+($p = 1.2 \times 10^{-4}$). On the same 30 episodes, Run A had given 16, 9 and 3 successes; between the two runs,
+stage compaction gained seven successes and full history one.
+
+Without the cap, 10 of 30 full-history episodes (33\%) ran out of context, the same fraction PEAR reports. These
+are the episodes compaction was designed to rescue. Under stage compaction, 9 of the 10 did not run out of
+context, but only one succeeded; six ended at the step budget, two stopped without an action, and one still ran
+out of context. Nine of the ten were on the drawer, book and microwave tasks. To see whether these episodes were
+making progress when the context ran out, we classify an episode as \emph{stuck} if the number of satisfied goal
+predicates did not increase during the last 30\% of its rounds and the distance to the current subgoal (gripper to
+object plus object to target) did not improve on its earlier minimum by more than 1\,cm in the last six rounds, and
+as \emph{progressing} otherwise. For subgoals without a target position, such as closing a drawer, the second
+condition is replaced by a test for repeated actions or a net arm displacement under 3\,cm. Eight of the ten were
+stuck. The one episode that compaction rescued (task 6, initial state 3) was one
+of the two progressing ones. Compaction therefore did what it was built to do, keeping the context under the
+limit, but most of the episodes it extended had no progress left to make, and the step budget ended them.
+
+These step-budget endings were not episodes that ran out of steps just short of success. Successful episodes
+needed a median of 256 (full history) and 298 (stage compaction) of the 520 steps. Of the 11 compacted episodes
+that used up the budget, 6 were on the drawer and book tasks, and none ended with more than one goal predicate
+holding, apart from the stove of task~8, which is on from the start.
+
+\subsection{Why compaction did not help: forgetting lengthens the reasoning}
+\label{sec:why}
+
+Figure~\ref{fig:context} shows the context of every episode round by round. Compaction does shorten the context
+at stage boundaries, but under compaction the context grows faster after a boundary than before it.
+Figure~\ref{fig:reply} shows why. Under full history, the median reply hardly changed after the first completed
+stage (447 to 544 tokens in Run A; 553 to 407 in Run B). Under stage compaction, where the first completed stage
+triggers the first compaction, it rose from 472 to 1,124 tokens in Run A and from 612 to 1,384 in Run B. Counting
+only the episodes that compacted (30 in Run A, 25 in Run B), it rose from 389 to 1,200 and from 450 to 1,196
+tokens, a factor of 3.1 and 2.7. Removing all past reasoning has a larger effect: under drop
+reasoning the median reply before any stage was completed was 2,298 tokens in Run A and 2,149 in Run B, 4--5 times
+the full-history value.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/context.pdf}
+  \caption{Context length per round, one line per episode, colored by how the episode ended. Top: Run A; bottom:
+  Run B. Compaction shortens the context (sharp drops), and the in-stage fallback holds it near 200k tokens in
+  Run B, but the context grows quickly again after each drop.}
+  \label{fig:context}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/reply_length.pdf}
+  \caption{Median tokens per reply up to and including the round that completed the first stage, and after it.
+  Under drop reasoning, few episodes complete a stage, so its ``after'' bar rests on fewer replies (163 in Run A,
+  259 in Run B).}
+  \label{fig:reply}
+\end{figure}
+
+With the cap in place, a reply that reaches 32,768 tokens ends the episode, so longer replies turn directly into
+failures. Without the cap, stage compaction produced 38 replies of at least 32,768 tokens in 13 episodes (the
+longest had 155k tokens), against 14 such replies in 8 episodes under full history (longest 70k); 3 of the 13
+compacted episodes still succeeded, and none of the 8 full-history ones did. The cap did not simply cut off replies
+that would otherwise have finished, however. Of the 7 compacted episodes that ended at the cap in Run A and
+succeeded in Run B, only one used a reply longer than the cap in Run B; the other six succeeded with shorter
+replies. Whether a reply runs away varies from one run to the next, and compaction makes it more likely. The long
+replies also explain why the in-stage fallback, meant as a rare safeguard, fired 20 times in 13 episodes of Run B.
+
+Our hypothesis is that the change in context, rather than the loss of any specific information, causes the
+longer reasoning. PEAR was trained with RL on its own full history; a context in which past rounds appear without
+their reasoning, or are replaced by notes, is out of distribution, and the model responds by re-deriving the
+scene and plan, often at length. The stage list may also play a part, since it is in the context from the first
+round. In Run A, 10 stage-compaction episodes ended at the cap before any stage was completed, and therefore before
+any compaction, against 7 full-history episodes; in that phase the two policies differ only by the stage list.
+A difference this small is within the variation between runs (Section~\ref{sec:variation}), and we have not
+separated the two effects.
+
+\subsection{Efficiency}
+\label{sec:efficiency}
+
+Table~\ref{tab:efficiency} summarizes the costs. The cache-related part of the design worked: stage compaction
+served 90.2\% (Run A) and 88.8\% (Run B) of its prompt tokens from the prefix cache, against 93.8--93.9\% for full
+history. The 35 compactions in Run A and 27 in Run B, each followed by a full prefill of the shortened context,
+were cheap. Drop reasoning, which invalidates the cache after every round, still reached 90--92\%, because the
+removed reasoning sits at the end of the context.
+
+\begin{table}[t]
+  \caption{Context, cache reuse and cost per policy. Peak context: largest prompt plus reply in an episode. Cache:
+  share of prompt tokens served from the prefix cache, as reported by vLLM. Generated tokens include progress
+  notes. Wall time is measured with four (Run B, initial state 0: ten) episodes sharing a GPU.}
+  \label{tab:efficiency}
+  \centering
+  \small
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    & \multicolumn{2}{c}{Peak context} & & \multicolumn{2}{c}{Generated tokens} & \\
+    \cmidrule(lr){2-3}\cmidrule(lr){5-6}
+    Policy & median & max & Cache & per episode & per success & Wall time / episode \\
+    \midrule
+    \multicolumn{7}{@{}l}{\emph{Run A: 32,768-token reply cap, $n = 40$}} \\
+    Full history     & 81.6k & 260.1k & 93.8\% & 85.7k  & 156k  & 1,704\,s \\
+    Drop reasoning   & 40.2k & 56.8k  & 90.0\% & 113.8k & 1.14M & 1,941\,s \\
+    Stage compaction & 68.5k & 234.8k & 90.2\% & 86.2k  & 287k  & 1,664\,s \\
+    \midrule
+    \multicolumn{7}{@{}l}{\emph{Run B: no reply cap, $n = \pending{30}$}} \\
+    Full history     & 50.5k  & 260.1k & 93.9\% & 101.4k & 179k  & 2,158\,s \\
+    Drop reasoning   & 52.9k  & 71.2k  & 91.9\% & 187.1k & 1.87M & 3,321\,s \\
+    Stage compaction & 175.5k & 260.1k & 88.8\% & 205.6k & 385k  & 5,028\,s \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+These savings are small next to the cost of generation. On our server, prefilling a token took roughly
+$1/150$ of the time needed to generate one. In Run B, stage compaction reprocessed 245k prompt tokens per episode
+(about half a minute of prefill at the measured rates) and generated 206k tokens (about an hour of decoding at
+55 tokens/s); full history generated 101k. Per successful episode, compaction generated 287k tokens in Run A and
+385k in Run B, 1.8 and 2.2 times as many as full history; drop reasoning generated 1.14M and 1.87M. In Run B,
+compacted episodes took 2.3 times as long as full-history episodes on average.
+
+Compaction also did not reduce the memory an episode occupies. Peak context determines how much of the KV cache
+an episode holds, and how many episodes fit on one GPU. In Run A the median peak context fell from 81.6k to 68.5k
+tokens; in Run B it rose to 175.5k, because compacted episodes lasted longer (median 32.5 rounds against 24.5) and
+filled their context with long replies. Peak context depends on how long an episode lasts, so we also compared
+episodes that both policies solved: on these, the median peak context was 28.8k (full history) against 38.4k
+(stage compaction) in Run A and 27.4k against 26.7k in Run B. Most tasks have only two stages, so a successful
+episode compacts once, and the longer replies after that boundary refill the context. Only drop reasoning kept
+the context short throughout (median peak 40--53k tokens), at the price of most of its successes.
+
+\subsection{Variation between runs}
+\label{sec:variation}
+
+Each episode was run once per run with a fixed seed, but outcomes are not deterministic: sampling runs at
+temperature 1, and batching on the server can change the numerics. For a measure of this variation we use the
+episodes whose Run A reply never reached the cap, for which Run B is a second sample of the same episode under
+the same settings. Of the 23 such full-history episodes, 3 changed between success and failure; for drop reasoning,
+5 of 17; for stage compaction, 2 of 10. Differences of one or two episodes between policies, such as the 17 against
+16 successes in Run B, are within this variation; the differences between drop reasoning and the other two
+policies, and between stage compaction and full history in Run A, are not. The Run B result is therefore best read
+as no measurable difference between stage compaction and full history, not as evidence that the two are equal.
+
+% ------------------------------------------------------------------------------------------------------------
+\section{Discussion and limitations}
+\label{sec:discussion}
+
+The motivating observation, that a third of PEAR's LIBERO-Long episodes run out of context, held in our
+uncapped run, but for this model and benchmark it did not identify episodes that more context would have saved
+(Section~\ref{sec:runB}). Running out of context was mostly a symptom of a stuck episode rather than its cause; a
+rescue would require the model to get unstuck, which compaction does not address, and with a fixed step budget an
+episode kept alive longer ends anyway. Removing past reasoning, meanwhile, had a clear cost: longer replies, which
+turned into failures with a reply cap and into more generated tokens and wall time without it.
+
+Several limitations qualify these conclusions. \textbf{(1) Reply cap.} Run A deviates from PEAR's simulated
+evaluation by capping each reply; we report it because the deviation interacts strongly with the policies, and
+Run B removes it.
+\textbf{(2) Sample size and seeds.} Each episode was run once per run, and outcomes vary between runs
+(Section~\ref{sec:variation}); with 30--40 paired episodes, only large differences are detectable.
+\pending{Run B currently covers initial states 0, 1 and 3; the 10 episodes per policy of initial state 2 are still
+running.} \textbf{(3) Privileged stages.} Stages and their completion come from the simulator's goal predicates,
+which a deployed agent would not have; the stage list in the context may itself change the model's behavior
+(Section~\ref{sec:why}). \textbf{(4) Prompt format.} A past turn whose reasoning was removed is rendered as an
+empty think block, a format the model may not have encountered during training. \textbf{(5) One model and one
+benchmark.} We tested only the LIBERO-only PEAR checkpoint at its highest effort; a model trained with shorter
+reasoning or with compaction might behave differently. \textbf{(6) Timing.} Wall times were measured with several
+episodes sharing a GPU, and the initial-state-0 jobs of Run B ran ten episodes at a time instead of four; they
+indicate relative cost only. \textbf{(7) Step budget.} We kept LIBERO's 520-step budget to stay comparable with
+PEAR. A larger budget would favor compaction, because full history would still run out of context while compacted
+episodes could keep going; since most of the episodes that compaction kept alive were stuck, it is open whether
+the extra steps would turn into successes.
+
+These results suggest three directions. The first is to keep a short summary of past reasoning instead of
+deleting it, so that the context stays closer to what the model was trained on. The second is to train with
+compaction in the context, so that the model learns to rely on its notes. The third is to let the model propose
+its own stages and judge their completion, which removes the dependence on the simulator. For the failures we
+observed, detecting that an episode is stuck and replanning may matter more than making room for it to continue.
+
+% ------------------------------------------------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+
+We tested whether compacting the context of a reasoning robot agent at subgoal boundaries rescues the episodes
+that exhaust its context. In a paired evaluation on LIBERO-Long with PEAR, it did not. With a 32,768-token reply
+cap, compaction lost 12 episodes and rescued 2; without the cap it did not differ measurably from full history
+(16 vs.\ 17 of \pending{30}), avoiding 9 of 10 context-limit failures but rescuing only one, because most of those
+episodes were stuck. Compaction preserved prefix-cache reuse as intended, but in the episodes that compacted, the
+model reacted to the shortened context with 2.7--3.1 times longer replies, and the tokens generated per success
+roughly doubled. A shorter context is not the same as a cheaper or more successful episode when the model was
+trained to rely on its full history.
+
+% ------------------------------------------------------------------------------------------------------------
+\section*{Team contributions}
+
+All four of us ran one initial state of every experiment and shared the logs, and we wrote the report and made
+the poster together.
+\begin{itemize}
+  \item \textbf{Jiaxu Liu} set up vLLM serving and the job scripts on the MIT ORCD cluster, measured prefill and
+        decoding speed, ran the pilots that set the run limits, and ran initial state 0.
+  \item \textbf{Alice Xiao} wrote the first version of the agent loop and the three context policies, matched
+        our harness to PEAR's prompt, reasoning and action format, and ran initial state 1.
+  \item \textbf{Celinda Zhu} built the simulator side: wrote the stage oracle and checked it against LIBERO's success
+        test on 100 demonstrations, probed PEAR's motion controller, and ran initial state 2.
+  \item \textbf{Aimee Yu} built the analysis pipeline that turns the episode logs into the results and ran initial state 3.
+\end{itemize}
+
+\section*{Code, data and demo}
+
+Code, episode logs and instructions are at \url{https://github.com/Elidornier/tinyML-project}. The repository
+contains the agent loop and the three policies (\texttt{stagecompact/}), a test suite that runs on a CPU with a
+fake simulator, the cluster scripts that serve the model and run one share of the episodes
+(\texttt{cluster/orcd/submit\_share.sh}, \texttt{submit\_nocap.sh}), and the analysis. All figures, tables and numbers
+in this report are produced from the logs in the repository by \texttt{python paper/make\_figures.py}
+(Appendix~\ref{app:repro}). Demo: \url{https://forget-what-you-finished-demo.actualkayak25.chatgpt.site}.
+
+\section*{Acknowledgments}
+
+We thank MIT Han Lab for releasing PEAR and its LIBERO checkpoint, MIT ORCD for the GPU time, and the 6.5940
+course staff for their feedback.
+
+{\small
+\bibliographystyle{abbrvnat}
+\bibliography{references}
+}
+
+% ------------------------------------------------------------------------------------------------------------
+\raggedbottom  % appendix pages may end short instead of stretching their spacing
+\appendix
+
+\section{Prompts and an example note}
+\label{app:prompts}
+
+\paragraph{Note request.} At a stage boundary the following message is appended to the context, and the reply
+becomes the note ($k$ and the stage text are filled in):
+\begin{quote}\small
+Stage $k$ (\emph{stage text}) is now complete. Before continuing, write a short progress note (at most 80 words)
+for your future self: what was done in this stage, and where the gripper and the relevant objects are now. Reply
+with the note only; do not output an action.
+\end{quote}
+A reply that is empty or contains an action is rejected and requested again (up to three attempts). In Run A, the
+36 stage boundaries led to 43 note calls: 35 returned a usable note, 7 were rejected and 1 was cut off at the
+8,192-token limit of a note call; one boundary was left uncompacted. In Run B, 29 boundaries led to 33 calls and
+27 notes. Notes had a median length of 67 words in both runs; the 80-word limit is not enforced, and the longest
+note had 89 words.
+
+\paragraph{Example.} The note written after the first stage of task 0, initial state 0, in Run A:
+\begin{quote}\small
+Stage 1 done: alphabet soup (blue-lid can) is now in the basket. Gripper is hovering over/inside the basket at
+$\sim$(50, 31, 16). Next: tomato sauce = red/green labeled can on table, near center-left in agentview, approx
+(28, 14). Plan: rise, move to above it ($\sim$x 28, y 14), descend to $\sim$z 3, close gripper $\sim{-4}$, lift,
+then return over basket ($\sim$x 48, y 28) and drop.
+\end{quote}
+
+\paragraph{Stage list.} Under stage compaction, the first user message starts with the stage list, followed by
+the notes of finished stages and the observation. After the first stage of task 0, the list reads:
+\begin{quote}\small\ttfamily
+Stages of this task:\\
+1. [done] put the alphabet soup in the basket\\
+2. [current] put the tomato sauce in the basket
+\end{quote}
+
+\section{Results per task}
+\label{app:pertask}
+
+\begin{table}[H]
+  \caption{Successes per task. Run A: initial states 0--3 (out of 4). Run B: \pending{initial states 0, 1, 3 (out
+  of 3)}. FH: full history; DR: drop reasoning; SC: stage compaction.}
+  \label{tab:pertask}
+  \centering
+  \small
+  \begin{tabular}{@{}lrrrrrrrrrrr@{}}
+    \toprule
+    & \multicolumn{10}{c}{Task} & \\
+    \cmidrule(lr){2-11}
+    & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & Total \\
+    \midrule
+    \multicolumn{12}{@{}l}{\emph{Run A (out of 4 per task)}} \\
+    FH & 4 & 4 & 2 & 0 & 4 & 0 & 4 & 3 & 1 & 0 & 22/40 \\
+    DR & 0 & 0 & 2 & 0 & 0 & 0 & 2 & 0 & 0 & 0 & 4/40 \\
+    SC & 2 & 3 & 1 & 0 & 2 & 0 & 2 & 2 & 0 & 0 & 12/40 \\
+    \midrule
+    \multicolumn{12}{@{}l}{\emph{Run B (out of \pending{3} per task)}} \\
+    FH & 3 & 3 & 3 & 0 & 2 & 0 & 2 & 3 & 1 & 0 & 17/30 \\
+    DR & 0 & 1 & 1 & 0 & 0 & 0 & 0 & 1 & 0 & 0 & 3/30 \\
+    SC & 3 & 3 & 2 & 0 & 2 & 0 & 3 & 3 & 0 & 0 & 16/30 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Reproducing the results}
+\label{app:repro}
+
+\paragraph{Without a GPU.} \texttt{pip install numpy matplotlib pytest h5py \&\& python -m pytest -q tests} runs the
+test suite with a fake simulator. \texttt{python paper/make\_figures.py} regenerates every figure and number in
+this report from the episode logs in \texttt{logs/} and writes them to \texttt{paper/figures/} and
+\texttt{paper/generated/stats.md}; once Run B is complete, \texttt{-{}-nocap-inits 0-3} includes initial state 2.
+
+\paragraph{Running the episodes.} On a Slurm cluster with an H200 (or H100) and the environment from
+\texttt{cluster/orcd/setup.sh}, \texttt{bash cluster/orcd/submit\_share.sh <init> full\_history drop\_reasoning}
+and \texttt{bash cluster/orcd/submit\_share.sh <init> stage\_compaction} run the ten episodes of one initial state
+for Run A (one GPU job per policy, four episodes at a time), and \texttt{bash cluster/orcd/submit\_nocap.sh <init>}
+runs them for Run B. A job that times out resumes from its finished episodes when submitted again.
+
+\end{document}
